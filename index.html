@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Asas Kelas - Data Peserta & Label Ruang</title>
+<!-- html2pdf.js bundle (jsPDF + html2canvas) untuk fitur Simpan PDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <style>
   /* ============ RESET & BASE ============ */
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -401,6 +403,8 @@
     cursor: pointer;
     transition: transform 0.15s;
     position: relative;
+    container-type: size;
+    container-name: labelcard;
   }
   .label-card:hover { transform: scale(1.02); }
   .label-card.selected {
@@ -454,12 +458,20 @@
     padding: 4%;
   }
   .label-title {
+    font-family: 'Arial Black', 'Arial Narrow', Arial, sans-serif;
     font-weight: 900;
-    font-size: clamp(28px, 9%, 64px);
-    line-height: 1.05;
-    letter-spacing: 2px;
+    font-size: clamp(40px, 22cqh, 120px);
+    line-height: 1.0;
+    letter-spacing: 1px;
     margin: 0;
     color: #000;
+    text-align: center;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    hyphens: auto;
+    max-width: 100%;
+    width: 100%;
+    display: block;
   }
   .label-subtitle {
     font-weight: 700;
@@ -534,6 +546,7 @@
     }
     .header, .nav-tabs, .container, .modal-overlay,
     .modal-header, .modal-footer, .print-controls,
+    .preview-banner, #pdfLoadingOverlay,
     .print-preview-wrap > *:not(.print-area) {
       display: none !important;
     }
@@ -583,8 +596,19 @@
       padding: 4% !important;
     }
     .label-title {
-      font-size: 42mm !important;
-      letter-spacing: 1.5mm !important;
+      font-family: 'Arial Black', 'Arial Narrow', Arial, sans-serif !important;
+      font-weight: 900 !important;
+      font-size: 56mm !important;
+      line-height: 1.0 !important;
+      letter-spacing: 1mm !important;
+      text-align: center !important;
+      word-break: break-word !important;
+      overflow-wrap: break-word !important;
+      hyphens: auto !important;
+      max-width: 100% !important;
+      width: 100% !important;
+      display: block !important;
+      margin: 0 auto !important;
     }
     .label-subtitle {
       font-size: 7mm !important;
@@ -614,6 +638,50 @@
     .stat-grid { grid-template-columns: 1fr 1fr; }
     .config-form .form-row { grid-template-columns: 1fr; }
   }
+
+  /* ============ PDF EXPORT (page break antar kartu) ============ */
+  .label-card.pdf-page-break { page-break-after: always; break-after: page; }
+  /* Saat export PDF, non-selected cards disembunyikan oleh JS */
+
+  /* ============ PREVIEW INFO BANNER ============ */
+  .preview-banner {
+    background: #e8f4fd;
+    border: 1px solid #b3d4f0;
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    color: #1b4965;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .preview-banner strong { color: #2F5496; }
+
+  /* ============ PDF LOADING OVERLAY ============ */
+  #pdfLoadingOverlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.65);
+    color: white;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    z-index: 9999;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    gap: 12px;
+  }
+  #pdfLoadingOverlay.active { display: flex; }
+  #pdfLoadingOverlay .spinner {
+    width: 44px;
+    height: 44px;
+    border: 4px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
@@ -810,13 +878,19 @@
           </select>
         </label>
         <button class="btn btn-sm btn-success" onclick="printSelected()">🖨️ Print Sekarang</button>
+        <button class="btn btn-sm btn-warning" onclick="saveAsPDF()">📄 Simpan PDF</button>
         <span style="font-size:12px;color:#6c7a89;margin-left:auto;">
-          Klik kartu untuk pilih/batalkan. Ukuran: F4 / Folio (330mm × 215mm) Landscape.
+          Klik kartu untuk pilih/batalkan. F4 / Folio (330mm × 215mm) Landscape.
         </span>
       </div>
 
+      <div class="preview-banner">
+        <strong>📋 PREVIEW CETAK</strong>
+        <span>Tampilan kartu di bawah ini adalah preview label yang akan dicetak/disimpan. Pilih ruang, lalu klik <strong>Print Sekarang</strong> atau <strong>Simpan PDF</strong>.</span>
+      </div>
+
       <div class="print-preview-wrap">
-        <div class="label-grid" id="labelGrid">
+        <div class="label-grid print-area" id="labelGrid">
           <!-- Label cards di-render via JS -->
         </div>
       </div>
@@ -827,10 +901,18 @@
       </span>
       <div style="display:flex;gap:8px;">
         <button class="btn btn-secondary btn-sm" onclick="closePrintModal()">Tutup</button>
+        <button class="btn btn-warning btn-sm" onclick="saveAsPDF()">📄 Simpan PDF</button>
         <button class="btn btn-success btn-sm" onclick="printSelected()">🖨️ Print Sekarang</button>
       </div>
     </div>
   </div>
+</div>
+
+<!-- ============ PDF LOADING OVERLAY ============ -->
+<div id="pdfLoadingOverlay">
+  <div class="spinner"></div>
+  <div style="font-size:16px;font-weight:600;">Membuat PDF...</div>
+  <div style="font-size:12px;opacity:0.85;">Mohon tunggu, jangan tutup jendela ini.</div>
 </div>
 
 <script>
@@ -1384,6 +1466,9 @@ function renderLabelGrid() {
   });
 
   grid.innerHTML = html || '<p style="text-align:center;padding:40px;color:#6c7a89;">Tidak ada ruang untuk ditampilkan</p>';
+
+  // Auto-fit judul label agar selalu pas di tengah bingkai (preview mode)
+  setTimeout(autoFitLabelText, 50);
 }
 
 // ===== FUNGSI: PRINT SINGLE RUANG =====
@@ -1417,6 +1502,120 @@ function printSelected() {
   setTimeout(function() {
     cards.forEach(function(card) { card.style.display = ''; });
   }, 500);
+}
+
+// ===== FUNGSI: AUTO-FIT JUDUL LABEL (wrap & fit di tengah bingkai) =====
+// Mengurangi font-size judul jika tidak muat (tinggi setelah wrap) di .label-border,
+// sehingga teks selalu pas di tengah bingkai walaupun font awalnya besar.
+// Catatan: lebar otomatis ditangani oleh word-break/overflow-wrap (text wrap),
+// jadi kita hanya perlu memastikan TINGGI hasil wrap tidak melebihi area tersedia.
+function autoFitLabelText() {
+  var titles = document.querySelectorAll('.label-title');
+  titles.forEach(function(title) {
+    var border = title.closest('.label-border');
+    if (!border) return;
+
+    // Reset ukuran inline agar mulai dari CSS default
+    title.style.fontSize = '';
+    title.style.letterSpacing = '';
+
+    // Area tersedia untuk judul: maks 50% tinggi border (sisanya untuk subtitle & kelas)
+    var availHeight = border.clientHeight * 0.50;
+
+    var cs = getComputedStyle(title);
+    var fontSize = parseFloat(cs.fontSize);
+    var minFont = 14; // px, batas bawah aman
+    var iter = 0;
+
+    // Loop turunkan ukuran hingga tinggi hasil wrap muat di area
+    while (title.scrollHeight > availHeight && fontSize > minFont && iter < 80) {
+      fontSize -= 1;
+      title.style.fontSize = fontSize + 'px';
+      iter++;
+    }
+  });
+}
+
+// ===== FUNGSI: SIMPAN PDF (html2pdf.js) =====
+// Membuat file PDF dengan ukuran F4 Landscape (330mm x 215mm) —
+// satu halaman per kartu label.
+function saveAsPDF() {
+  if (state.selectedRuang.size === 0) {
+    alert('Pilih minimal satu ruang untuk disimpan sebagai PDF.');
+    return;
+  }
+  if (typeof html2pdf === 'undefined') {
+    alert('Pustaka html2pdf belum termuat. Periksa koneksi internet lalu coba lagi.');
+    return;
+  }
+
+  var cards = document.querySelectorAll('.label-card');
+  var selectedCards = [];
+  cards.forEach(function(card) {
+    var ruang = card.getAttribute('data-ruang');
+    if (state.selectedRuang.has(ruang)) {
+      card.style.display = '';
+      selectedCards.push(card);
+    } else {
+      card.style.display = 'none';
+    }
+  });
+
+  // Sembunyikan checkmark UI selama export PDF (tidak boleh muncul di output)
+  var checkmarks = document.querySelectorAll('.label-card .checkmark');
+  checkmarks.forEach(function(cm) { cm.style.display = 'none'; });
+
+  // Tandai page-break pada semua kartu kecuali yang terakhir
+  selectedCards.forEach(function(card, idx) {
+    if (idx < selectedCards.length - 1) {
+      card.classList.add('pdf-page-break');
+    }
+  });
+
+  // Tampilkan overlay loading
+  var overlay = document.getElementById('pdfLoadingOverlay');
+  if (overlay) overlay.classList.add('active');
+
+  // Susun nama file: Label_Ruang_<tanggal>.pdf
+  var today = new Date();
+  var yyyy = today.getFullYear();
+  var mm = String(today.getMonth() + 1).padStart(2, '0');
+  var dd = String(today.getDate()).padStart(2, '0');
+  var filename = 'Label_Ruang_' + yyyy + '-' + mm + '-' + dd + '.pdf';
+
+  var grid = document.getElementById('labelGrid');
+
+  var opt = {
+    margin:      0,
+    filename:    filename,
+    image:       { type: 'jpeg', quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff',
+                   windowWidth: grid.scrollWidth, windowHeight: grid.scrollHeight },
+    jsPDF:       { orientation: 'landscape', unit: 'mm', format: [330, 215] },
+    pagebreak:   { mode: ['css', 'legacy'] }
+  };
+
+  // Jalankan export PDF
+  html2pdf().set(opt).from(grid).save()
+    .then(function() {
+      cleanupAfterPDF();
+    })
+    .catch(function(err) {
+      cleanupAfterPDF();
+      alert('Gagal membuat PDF: ' + (err && err.message ? err.message : err));
+    });
+
+  function cleanupAfterPDF() {
+    if (overlay) overlay.classList.remove('active');
+    cards.forEach(function(card) {
+      card.style.display = '';
+      card.classList.remove('pdf-page-break');
+    });
+    // Kembalikan tampilan checkmark (dipulihkan via CSS .selected)
+    checkmarks.forEach(function(cm) { cm.style.display = ''; });
+    // Re-fit ulang judul setelah render grid dikembalikan
+    setTimeout(autoFitLabelText, 50);
+  }
 }
 
 // ===== FUNGSI: SEARCH FILTER =====
