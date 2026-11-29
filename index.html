@@ -1167,9 +1167,10 @@
     </div>
 
     <div class="toolbar" style="flex-wrap:wrap;gap:10px;">
-      <div class="search-box" style="min-width:200px;">
+      <div class="search-box" style="min-width:240px;">
         <select id="denahFilterRuang" onchange="renderDenah()" style="width:100%;">
-          <option value="">-- Pilih Ruang --</option>
+          <option value="ALL">📊 ALL — Semua Ruang (R1 s/d R27)</option>
+          <option value="">-- Pilih Ruang Tunggal --</option>
         </select>
       </div>
       <div class="search-box" style="min-width:140px;">
@@ -2595,10 +2596,7 @@ function loadDataDenah() {
     state.eventInfo = result.eventInfo;
     populateDenahRuangDropdown(state.dataDenah);
     renderDenahStats();
-    // Auto-select ruang pertama
-    if (state.dataDenah.length > 0) {
-      document.getElementById('denahFilterRuang').value = state.dataDenah[0].ruang;
-    }
+    // Default: ALL terpilih (sudah di-set di populateDenahRuangDropdown)
     renderDenah();
   });
 }
@@ -2606,13 +2604,18 @@ function loadDataDenah() {
 // ===== FUNGSI: POPULATE DROPDOWN RUANG (tab denah) =====
 function populateDenahRuangDropdown(ruangList) {
   var sel = document.getElementById('denahFilterRuang');
-  var html = '<option value="">-- Pilih Ruang --</option>';
+  // Opsi ALL di awal (default dipilih), lalu placeholder, lalu daftar ruang
+  var html = '<option value="ALL">📊 ALL — Semua Ruang (R1 s/d R' +
+             ruangList.length + ')</option>';
+  html += '<option value="">-- Pilih Ruang Tunggal --</option>';
   ruangList.forEach(function(r) {
     var kode = escapeAttr(r.ruang);
     html += '<option value="' + kode + '">' + escapeHtml(r.ruang) +
             ' - ' + escapeHtml(r.bangunan || '') + '</option>';
   });
   sel.innerHTML = html;
+  // Default: ALL terpilih
+  sel.value = 'ALL';
 }
 
 // ===== FUNGSI: STATS DENAH =====
@@ -2632,10 +2635,33 @@ function renderDenahStats() {
 function renderDenah() {
   var container = document.getElementById('denahContainer');
   var ruangKode = document.getElementById('denahFilterRuang').value;
+
+  // Kasus: belum pilih apa-apa
   if (!ruangKode) {
-    container.innerHTML = '<div class="loading">Pilih ruang untuk menampilkan denah kursi.</div>';
+    container.innerHTML = '<div class="loading">Pilih ruang atau ALL untuk menampilkan denah kursi.</div>';
     return;
   }
+
+  // Kasus: ALL — tampilkan semua ruang stacked (preview)
+  if (ruangKode === 'ALL') {
+    if (!state.dataDenah || state.dataDenah.length === 0) {
+      container.innerHTML = '<div class="loading">Belum ada data. Klik 🔄 Muat Data.</div>';
+      return;
+    }
+    var html = '<div style="background:#e8f4fd;border:1px solid #b3d4f0;border-radius:6px;padding:10px 14px;margin-bottom:14px;font-size:13px;color:#1b4965;">' +
+               '<strong>📊 Mode ALL aktif</strong> — menampilkan ' + state.dataDenah.length +
+               ' ruang (R1 s/d R' + state.dataDenah.length + ') di bawah ini. ' +
+               'Klik <strong>📥 Export Excel</strong> untuk generate 1 file Excel dengan ' +
+               state.dataDenah.length + ' sheet (R1, R2, R3, ..., R' + state.dataDenah.length + ').</div>';
+    state.dataDenah.forEach(function(r) {
+      html += renderDenahPageHtml(r);
+      html += '<div style="height:20px;"></div>'; // separator antar ruang
+    });
+    container.innerHTML = html;
+    return;
+  }
+
+  // Kasus: ruang tunggal
   var ruang = state.dataDenah.find(function(r) { return r.ruang === ruangKode; });
   if (!ruang) {
     container.innerHTML = '<div class="loading">Ruang tidak ditemukan.</div>';
@@ -2773,7 +2799,8 @@ function renderDenahPageHtml(ruang) {
 function buildDenahPrintPages() {
   var ruangKode = document.getElementById('denahFilterRuang').value;
   var ruangList;
-  if (ruangKode) {
+  // ALL atau empty = semua ruang; lainnya = ruang tunggal
+  if (ruangKode && ruangKode !== 'ALL') {
     ruangList = state.dataDenah.filter(function(r) { return r.ruang === ruangKode; });
   } else {
     ruangList = state.dataDenah;
@@ -2884,13 +2911,15 @@ function exportDenahExcel() {
   var baris = parseInt(document.getElementById('denahBaris').value, 10) || 4;
   var kolomSel = document.getElementById('denahKolom').value;
 
-  // Tentukan ruang yang akan di-export (terfilter atau semua)
+  // Tentukan ruang yang akan di-export:
+  //   - "ALL" atau "" = semua ruang (1 file Excel, banyak sheet R1, R2, ..., R27)
+  //   - kode ruang lainnya = hanya ruang tersebut (1 sheet)
   var ruangKode = document.getElementById('denahFilterRuang').value;
   var ruangList;
-  if (ruangKode) {
+  if (ruangKode && ruangKode !== 'ALL') {
     ruangList = state.dataDenah.filter(function(r) { return r.ruang === ruangKode; });
   } else {
-    ruangList = state.dataDenah;
+    ruangList = state.dataDenah; // ALL = semua ruang → banyak sheet
   }
 
   var wb = XLSX.utils.book_new();
