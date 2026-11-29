@@ -62,6 +62,15 @@
     .chip .sw { min-width: 30px; height: 22px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .72rem; }
     .rowctrl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
     select#pilih { padding: 9px 12px; border-radius: 9px; border: 1px solid #cbd2e0; font-size: .9rem; min-width: min(340px, 100%); }
+    select#excPilih, select#excHari { padding: 9px 12px; border-radius: 9px; border: 1px solid #cbd2e0; font-size: .9rem; }
+    .blok-exc { background: #f6f8fd; border: 1px solid var(--line); border-radius: 10px;
+                padding: 12px 14px; margin-bottom: 14px; font-size: .86rem; }
+    .chips-exc { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .chip-exc { display: inline-flex; align-items: center; gap: 7px; background: #fff4e5;
+                border: 1px solid #f0c088; color: #8a5a00; border-radius: 999px;
+                padding: 3px 12px; font-size: .78rem; }
+    .chip-exc button { background: none; border: 0; color: #b3261e; cursor: pointer;
+                       font-weight: 700; font-size: .95rem; padding: 0; line-height: 1; }
     button { border: 0; border-radius: 9px; padding: 10px 16px; font-size: .88rem; font-weight: 600; cursor: pointer;
              background: var(--primary); color: #fff; transition: .15s; }
     button:hover { filter: brightness(1.12); }
@@ -143,14 +152,31 @@
   </section>
 
   <section>
-    <h3>🛠️ Perbaiki Bentrok Otomatis</h3>
-    <p class="hint">Menganalisis bentrok dan mengusulkan <b>perubahan minimal</b>: jadwal yang sudah benar TIDAK disentuh. Pengawas ruang yang tercatat cadangan tetap di ruangnya (dilepas dari daftar cadangan), ruang ganda diisi pengawas cadangan. Sebelum diterapkan, sheet <b>JADWAL</b> otomatis di-backup ke sheet <b>JADWAL_BACKUP</b>.</p>
+    <h3>🛠️ Perbaiki Bentrok &amp; Saran Jadwal Anti-Bentrok</h3>
+    <p class="hint">Dua cara: <b>Rencana Perbaikan Minimal</b> (jadwal yang sudah benar tidak disentuh) atau <b>Saran Jadwal Baru</b> (mulai dari jadwal asli, diubah seperlunya sampai 100% bebas bentrok). Aturan pengecualian di bawah dipatuhi keduanya. Sebelum diterapkan, sheet <b>JADWAL</b> otomatis di-backup ke sheet <b>JADWAL_BACKUP</b>.</p>
+
+    <div class="blok-exc">
+      <b>🚫 Aturan "tidak bisa hari"</b> — pengawas tertentu tidak ditempatkan pada hari tertentu
+      (contoh: Pipit Puspaningrum tidak mengawasi hari Senin). Tersimpan di sheet <b>KECUALI HARI</b>.
+      <div class="rowctrl" style="margin-bottom:0">
+        <select id="excPilih"><option value="">— pilih pengawas —</option></select>
+        <select id="excHari">
+          <option>Senin</option><option>Selasa</option><option>Rabu</option>
+          <option>Kamis</option><option>Jumat</option><option>Sabtu</option>
+        </select>
+        <button class="abu" onclick="excTambah()">＋ Tambah Aturan</button>
+        <span class="statusline" id="stExc"></span>
+      </div>
+      <div class="chips-exc" id="excList"><span class="statusline">Memuat…</span></div>
+    </div>
+
     <div class="rowctrl">
-      <button class="hijau" id="btnAutoPreview" onclick="autoPreview()">🔍 Analisis &amp; Tampilkan Rencana</button>
-      <button id="btnAutoApply" onclick="autoApply()" disabled style="background:#b3261e">✅ Terapkan ke Sheet JADWAL</button>
+      <button class="abu" id="btnAutoPreview" onclick="autoPreview()">🔍 Rencana Perbaikan Minimal</button>
+      <button class="hijau" id="btnBaru" onclick="rencanaBaru()">🧠 Saran Jadwal Baru (anti-bentrok)</button>
+      <button id="btnTerapkan" onclick="terapkanRencana()" disabled style="background:#b3261e">✅ Terapkan ke Sheet JADWAL</button>
       <span class="statusline" id="stAuto"></span>
     </div>
-    <div id="autoWrap"><div class="load">Belum dianalisis — klik tombol analisis.</div></div>
+    <div id="autoWrap"><div class="load">Belum dianalisis — pilih salah satu tombol analisis di atas.</div></div>
   </section>
 
   <section>
@@ -187,7 +213,12 @@
     buatSemua:  { fn: 'webBuatSemuaPdf', args: ['pin'],           timeout: 420000 },
     pdfMatriks: { fn: 'webPdfMatriks',   args: ['pin'],           timeout: 120000 },
     autoFixPreview: { fn: 'webAutoFixPreview', args: ['pin'],    timeout: 120000 },
-    autoFixApply:   { fn: 'webAutoFixApply',   args: ['pin'],    timeout: 180000 }
+    autoFixApply:   { fn: 'webAutoFixApply',   args: ['pin'],    timeout: 180000 },
+    excGet:         { fn: 'webExcGet',         args: ['pin'],    timeout: 60000 },
+    excAdd:         { fn: 'webExcAdd',         args: ['pin', 'kode', 'hari'], timeout: 60000 },
+    excDel:         { fn: 'webExcDel',         args: ['pin', 'kode', 'hari'], timeout: 60000 },
+    rencanaBaru:    { fn: 'webRencanaBaru',    args: ['pin'],    timeout: 180000 },
+    baruApply:      { fn: 'webBaruApply',      args: ['pin'],    timeout: 180000 }
   };
 
   function jsonp_(url, timeout, onOk, onErr) {
@@ -288,6 +319,7 @@
       if (!cekOk(r)) return;
       DATA = r;
       render();
+      muatExceptions();
     }, function (er) {
       tampilErr(er && er.message ? er.message : er);
     });
@@ -327,6 +359,14 @@
       o.value = p.kode;
       o.textContent = 'Kode ' + p.kode + ' — ' + p.nama;
       sel.appendChild(o);
+    });
+    var ep = $('excPilih');
+    ep.innerHTML = '<option value="">— pilih pengawas —</option>';
+    pList.forEach(function (p) {
+      var o = document.createElement('option');
+      o.value = p.kode;
+      o.textContent = 'Kode ' + p.kode + ' — ' + p.nama;
+      ep.appendChild(o);
     });
     sel.onchange = renderMatrix;
     renderMatrix();
@@ -458,64 +498,106 @@
     });
   }
 
-  // ---------- perbaiki bentrok otomatis ----------
-  var RENCANA = null;
+  // ---------- perbaiki bentrok + saran jadwal baru ----------
+  var RENCANA = null;   // {mode:'minimal'|'baru', items, konflikSisa, beban, nManual, exceptions}
+  var EXC = [];
 
   function badgeAuto(jenis) {
     return jenis === 'PERLU DIISI MANUAL' ? 'badge merah' : 'badge amber';
   }
 
-  function renderAuto(rencana, konflikSisa, judul) {
-    if (!rencana.length) {
+  function renderAuto() {
+    var R = RENCANA;
+    if (!R) return;
+    var items = R.items || [];
+    if (!items.length) {
       $('autoWrap').innerHTML = '<div class="load">✅ Tidak ada perubahan yang diperlukan — jadwal sudah bersih.' +
-        (konflikSisa && konflikSisa.length
-          ? '<br>Catatan: masih ada ' + konflikSisa.length +
+        (R.konflikSisa && R.konflikSisa.length
+          ? '<br>Catatan: masih ada ' + R.konflikSisa.length +
             ' temuan pasif (ruang kosong) yang sengaja tidak diubah.'
           : '') + '</div>';
-      $('btnAutoApply').disabled = true;
+      $('btnTerapkan').disabled = true;
       RENCANA = null;
       return;
     }
-    var nManual = rencana.filter(function (x) { return x.jenis === 'PERLU DIISI MANUAL'; }).length;
-    var h = '<div class="scroll"><table class="ganda"><tr><th style="width:24%">Jenis perubahan</th>' +
-            '<th style="width:26%">Sesi</th><th>Detail</th></tr>';
-    rencana.forEach(function (x) {
+    var h = '';
+    if (R.mode === 'baru') {
+      var berat = (R.konflikSisa || []).filter(function (x) { return x.jenis !== 'RUANG TANPA PENGAWAS'; }).length;
+      var excTxt = (R.exceptions || []).length
+        ? (R.exceptions || []).map(function (x) { return (x.nama || 'Kode ' + x.kode) + ' tidak mengawasi ' + x.hari; }).join('; ')
+        : 'tidak ada';
+      h += '<div class="statusline" style="margin-bottom:8px">🧠 <b>Saran jadwal baru</b> — mulai dari jadwal asli, diubah seperlunya sampai bebas bentrok. ' +
+           'Aturan pengecualian aktif: <b>' + esc(excTxt) + '</b>. Bentrok tersisa setelah saran: <b>' + berat + '</b>' +
+           (R.nManual ? ' — <b style="color:#b3261e">' + R.nManual + ' ruang perlu diisi manual.</b>' : '') + '</div>';
+    }
+    h += '<div class="scroll"><table class="ganda"><tr><th style="width:24%">Jenis perubahan</th>' +
+         '<th style="width:26%">Sesi</th><th>Detail</th></tr>';
+    items.forEach(function (x) {
       h += '<tr><td><span class="' + badgeAuto(x.jenis) + '">' + esc(x.jenis) + '</span></td>' +
            '<td>' + esc(x.sesi) + '</td><td>' + esc(x.detail) + '</td></tr>';
     });
     h += '</table></div>';
-    h += '<div class="statusline" style="margin-top:8px">' + esc(judul) +
-         (nManual ? ' — <b>' + nManual + ' ruang perlu diisi manual.</b>' : '') + '</div>';
+    if (R.mode === 'baru' && (R.beban || []).length) {
+      h += '<div style="margin-top:12px"><b>Perbandingan beban (target data lama vs hasil saran):</b>' +
+           '<div class="scroll" style="max-height:300px;overflow-y:auto;margin-top:6px"><table class="ganda">' +
+           '<tr><th>Kode</th><th>Nama</th><th>Target ruang</th><th>Hasil ruang</th>' +
+           '<th>Target cadangan</th><th>Hasil cadangan</th></tr>';
+      R.beban.forEach(function (b) {
+        var dR = b.baruR - b.targetR, dC = b.baruC - b.targetC;
+        h += '<tr><td>' + b.kode + '</td><td>' + esc(b.nama) + '</td><td>' + b.targetR + '</td><td>' + b.baruR +
+             (dR ? ' <b style="color:#b3261e">(' + (dR > 0 ? '+' : '') + dR + ')</b>' : '') +
+             '</td><td>' + b.targetC + '</td><td>' + b.baruC +
+             (dC ? ' <b style="color:#b3261e">(' + (dC > 0 ? '+' : '') + dC + ')</b>' : '') + '</td></tr>';
+      });
+      h += '</table></div><div class="statusline" style="margin-top:6px">Catatan: sheet JADWAL PENGAWAS dan kolom jumlah tugas (COUNTIFS) tidak diubah otomatis — perbarui manual bila perlu.</div></div>';
+    }
     $('autoWrap').innerHTML = h;
-    $('btnAutoApply').disabled = false;
-    RENCANA = rencana;
+    $('btnTerapkan').textContent = R.mode === 'baru' ? '✅ Terapkan Saran Jadwal Baru' : '✅ Terapkan Perbaikan Minimal';
+    $('btnTerapkan').disabled = false;
   }
 
   function autoPreview() {
-    var b = $('btnAutoPreview');
-    b.disabled = true;
+    var b = $('btnAutoPreview'), b3 = $('btnBaru');
+    b.disabled = true; b3.disabled = true;
     $('stAuto').textContent = '⏳ Menganalisis…';
     callApi('autoFixPreview', { pin: PIN }, function (r) {
-      b.disabled = false; $('stAuto').textContent = '';
+      b.disabled = false; b3.disabled = false; $('stAuto').textContent = '';
       if (!cekOk(r)) return;
-      renderAuto(r.rencana || [], r.konflikSisa || [],
-        (r.rencana || []).length + ' perubahan diusulkan; konflik tersisa setelah perbaikan: ' +
-        (r.konflikSisa || []).length + ' temuan.');
+      RENCANA = { mode: 'minimal', items: r.rencana || [], konflikSisa: r.konflikSisa || [] };
+      renderAuto();
     }, function (er) {
-      b.disabled = false; $('stAuto').textContent = '';
+      b.disabled = false; b3.disabled = false; $('stAuto').textContent = '';
       tampilErr(er && er.message ? er.message : er);
     });
   }
 
-  function autoApply() {
-    if (!RENCANA) return;
-    if (!confirm('Terapkan ' + RENCANA.length + ' perubahan ke sheet JADWAL?\n' +
-                 'Sheet JADWAL_BACKUP dibuat otomatis sebagai cadangan.')) return;
-    var b = $('btnAutoApply'), b2 = $('btnAutoPreview');
+  function rencanaBaru() {
+    var b = $('btnBaru'), b2 = $('btnAutoPreview');
     b.disabled = true; b2.disabled = true;
-    $('stAuto').textContent = '⏳ Membuat backup & menyimpan perubahan…';
-    callApi('autoFixApply', { pin: PIN }, function (r) {
+    $('stAuto').textContent = '⏳ Menyusun saran jadwal…';
+    callApi('rencanaBaru', { pin: PIN }, function (r) {
       b.disabled = false; b2.disabled = false; $('stAuto').textContent = '';
+      if (!cekOk(r)) return;
+      RENCANA = { mode: 'baru', items: r.perubahan || [], konflikSisa: r.konflikSisa || [],
+                  beban: r.beban || [], nManual: r.nManual || 0, exceptions: r.exceptions || [] };
+      renderAuto();
+    }, function (er) {
+      b.disabled = false; b2.disabled = false; $('stAuto').textContent = '';
+      tampilErr(er && er.message ? er.message : er);
+    });
+  }
+
+  function terapkanRencana() {
+    if (!RENCANA) return;
+    var baru = RENCANA.mode === 'baru';
+    if (!confirm((baru ? 'Terapkan saran jadwal baru' : 'Terapkan perbaikan minimal') + ' (' +
+                 (RENCANA.items || []).length + ' perubahan) ke sheet JADWAL?\n' +
+                 'Sheet JADWAL_BACKUP dibuat otomatis sebagai cadangan.')) return;
+    var b = $('btnTerapkan'), b2 = $('btnAutoPreview'), b3 = $('btnBaru');
+    b.disabled = true; b2.disabled = true; b3.disabled = true;
+    $('stAuto').textContent = '⏳ Membuat backup & menyimpan perubahan…';
+    callApi(baru ? 'baruApply' : 'autoFixApply', { pin: PIN }, function (r) {
+      b.disabled = false; b2.disabled = false; b3.disabled = false; $('stAuto').textContent = '';
       if (!cekOk(r)) return;
       var n = r.perubahan || 0;
       if (!n) {
@@ -525,15 +607,69 @@
       }
       var data = r.data || {};
       var sisa = data.konflik || [];
+      var berat = sisa.filter(function (x) { return x.jenis !== 'RUANG TANPA PENGAWAS'; }).length;
       $('autoWrap').innerHTML =
         '<div>✅ <b>' + n + ' perubahan diterapkan</b> ke sheet JADWAL (backup: sheet "JADWAL_BACKUP").</div>' +
-        (sisa.length
-          ? '<div>ℹ️ Konflik tersisa: <b>' + sisa.length + '</b> temuan (lihat bagian Cek Jadwal Ganda).</div>'
+        (berat
+          ? '<div>⚠️ Masih ada <b>' + berat + ' bentrok</b> — periksa bagian Cek Jadwal Ganda.</div>'
           : '<div>🎉 Tidak ada bentrok tersisa.</div>');
       if (data.ok) { DATA = data; render(); }
       RENCANA = null;
     }, function (er) {
-      b.disabled = false; b2.disabled = false; $('stAuto').textContent = '';
+      b.disabled = false; b2.disabled = false; b3.disabled = false; $('stAuto').textContent = '';
+      tampilErr(er && er.message ? er.message : er);
+    });
+  }
+
+  // ---------- aturan "tidak bisa hari" ----------
+  function muatExceptions() {
+    callApi('excGet', { pin: PIN }, function (r) {
+      if (!cekOk(r)) return;
+      EXC = r.exceptions || [];
+      renderExc();
+    }, function (er) {
+      $('excList').innerHTML = '<span class="statusline">Gagal memuat aturan: ' + esc(er && er.message ? er.message : er) + '</span>';
+    });
+  }
+
+  function renderExc() {
+    if (!EXC.length) {
+      $('excList').innerHTML = '<span class="statusline">Belum ada aturan pengecualian.</span>';
+      return;
+    }
+    var h = '';
+    EXC.forEach(function (x, i) {
+      h += '<span class="chip-exc">' + esc(x.nama || ('Kode ' + x.kode)) +
+           ' — tidak mengawasi <b>' + esc(x.hari) + '</b>' +
+           '<button title="Hapus aturan" onclick="excHapus(' + Number(x.kode) + ',\'' + esc(x.hari) + '\')">×</button></span>';
+    });
+    $('excList').innerHTML = h;
+  }
+
+  function excTambah() {
+    var kode = Number($('excPilih').value || 0);
+    var hari = $('excHari').value;
+    if (!kode) { $('stExc').textContent = 'Pilih pengawas dahulu.'; return; }
+    $('stExc').textContent = '⏳ Menyimpan…';
+    callApi('excAdd', { pin: PIN, kode: kode, hari: hari }, function (r) {
+      $('stExc').textContent = r.dup ? 'Aturan itu sudah ada.' : '✅ Aturan tersimpan di sheet KECUALI HARI.';
+      if (!cekOk(r)) return;
+      EXC = r.exceptions || [];
+      renderExc();
+      setTimeout(function () { $('stExc').textContent = ''; }, 2500);
+    }, function (er) {
+      $('stExc').textContent = '';
+      tampilErr(er && er.message ? er.message : er);
+    });
+  }
+
+  function excHapus(kode, hari) {
+    if (!confirm('Hapus aturan: kode ' + kode + ' tidak mengawasi ' + hari + '?')) return;
+    callApi('excDel', { pin: PIN, kode: kode, hari: hari }, function (r) {
+      if (!cekOk(r)) return;
+      EXC = r.exceptions || [];
+      renderExc();
+    }, function (er) {
       tampilErr(er && er.message ? er.message : er);
     });
   }
