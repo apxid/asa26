@@ -781,7 +781,10 @@
       <div style="margin-top:20px;display:flex;gap:10px;">
         <button class="btn btn-success" onclick="saveConfig()">💾 Simpan Konfigurasi</button>
         <button class="btn btn-secondary" onclick="resetConfig()">↩️ Reset Default</button>
+        <button class="btn btn-warning" onclick="testConnection()">🧪 Test Koneksi</button>
       </div>
+
+      <div id="diagResult" style="margin-top:18px;padding:14px;background:#f8f9fa;border-radius:6px;font-family:monospace;font-size:12px;display:none;white-space:pre-wrap;max-height:300px;overflow-y:auto;border:1px solid #e1e8ed;"></div>
     </div>
   </div>
 
@@ -839,7 +842,7 @@
 // ===== STATE GLOBAL =====
 // URL Web App Google Apps Script (hardcode default)
 // Didapat dari: Deploy → Manage deployments → Web app URL
-var WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyT-9BGVFnFwrls8_55OyadACEbK_lh6Su9KmHQ6aUKcLFkXsVnSUOA_RCDvHKFq4Qfeg/exec';
+var WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyBJ-AJMhckWxHwkoCSx6Ed77tHIYFw1xGkoCljX7QPA-0CexAQiu0CNcJn72_4EPWQow/exec';
 
 // ID Spreadsheet sumber data (untuk info/display)
 var SPREADSHEET_ID = '1fqs6Fx7eX2yYndT10zPusjGMebyOqbnHZeLzfmzJuxQ';
@@ -861,10 +864,18 @@ var isWebAppMode = (typeof google !== 'undefined' && google.script && google.scr
 function callApi(apiName, callback) {
   if (isWebAppMode) {
     // Mode Web App: pakai google.script.run (aman, tidak perlu CORS)
-    google.script.run
+    // Penting: google.script.run harus pakai method eksplisit, bukan dinamis
+    var runner = google.script.run
       .withSuccessHandler(function(result) { callback(null, result); })
-      .withFailureHandler(function(err) { callback(err); })
-      [apiName]();
+      .withFailureHandler(function(err) { callback(err); });
+
+    if (apiName === 'apiGetDataLabel') {
+      runner.apiGetDataLabel();
+    } else if (apiName === 'apiGetDataPeserta') {
+      runner.apiGetDataPeserta();
+    } else {
+      callback(new Error('API tidak dikenal: ' + apiName));
+    }
   } else {
     // Mode Standalone: pakai fetch ke URL Web App
     // URL diambil dari localStorage (jika user override) atau default WEB_APP_URL
@@ -873,10 +884,52 @@ function callApi(apiName, callback) {
       callback(new Error('URL Web App belum diatur. Buka tab Konfigurasi untuk set URL.'));
       return;
     }
-    fetch(webAppUrl + '?action=' + apiName, { method: 'GET' })
-      .then(function(r) { return r.json(); })
-      .then(function(data) { callback(null, data); })
-      .catch(function(err) { callback(err); });
+    var apiUrl = webAppUrl + '?action=' + apiName;
+
+    // Google Apps Script Web App return JSON via redirect ke
+    // script.googleusercontent.com yang sudah mengirim header CORS.
+    // Penting:
+    //   - Web App harus di-deploy dengan access "Anyone" (bukan "Anyone with Google account")
+    //   - Halaman HTML harus di-serve via http/https (bukan file://)
+    fetch(apiUrl, {
+      method: 'GET',
+      mode: 'cors',
+      redirect: 'follow',
+      cache: 'no-cache',
+      headers: { 'Accept': 'application/json', 'Content-Type': 'text/plain;charset=utf-8' }
+    })
+    .then(function(r) {
+      if (!r.ok) {
+        throw new Error('HTTP ' + r.status + ' ' + r.statusText);
+      }
+      return r.text();
+    })
+    .then(function(text) {
+      // Coba parse sebagai JSON
+      try {
+        var data = JSON.parse(text);
+        callback(null, data);
+      } catch (e) {
+        // Response bukan JSON - kemungkinan halaman login Google
+        callback(new Error(
+          'Response Web App bukan JSON.\n' +
+          'Kemungkinan: Web App di-deploy dengan access "Anyone with Google account",\n' +
+          'tapi belum login. Solusi: deploy ulang dengan access "Anyone".\n\n' +
+          'Response (100 char pertama): ' + text.substring(0, 100)
+        ));
+      }
+    })
+    .catch(function(err) {
+      callback(new Error(
+        'Gagal mengakses Web App: ' + (err.message || err) + '\n\n' +
+        'Cek:\n' +
+        '1. Web App sudah di-deploy? (Deploy → New deployment → Web app)\n' +
+        '2. Access: "Anyone" (bukan "Anyone with Google account")\n' +
+        '3. URL benar? Coba buka URL di browser:\n   ' + apiUrl + '\n' +
+        '4. Halaman HTML harus via http(s), bukan file://\n' +
+        '5. Cek console browser (F12) untuk detail error'
+      ));
+    });
   }
 }
 
@@ -924,6 +977,126 @@ function resetConfig() {
   state.config = loadConfig();
   fillConfigForm();
   alert('✅ Konfigurasi direset ke default.');
+}
+
+// ===== FUNGSI: TEST KONEKSI ke Web App =====
+function testConnection() {
+  var diagEl = document.getElementById('diagResult');
+  diagEl.style.display = 'block';
+  diagEl.style.background = '#fff8e1';
+  diagEl.textContent = '⏳ Menguji koneksi...';
+
+  var log = [];
+  log.push('=== DIAGNOSTIK KONEKSI ===');
+  log.push('Timestamp: ' + new Date().toISOString());
+  log.push('Mode: ' + (isWebAppMode ? 'Web App (google.script.run)' : 'Standalone (fetch)'));
+  log.push('Page URL: ' + window.location.href);
+  log.push('Protocol: ' + window.location.protocol);
+  log.push('');
+  log.push('WEB_APP_URL: ' + WEB_APP_URL);
+  log.push('SPREADSHEET_ID: ' + SPREADSHEET_ID);
+  log.push('Saved webAppUrl: ' + (localStorage.getItem('webAppUrl') || '(none)'));
+  log.push('');
+
+  // Cek apakah halaman di-serve via file:// (penyebab umum Failed to fetch)
+  if (window.location.protocol === 'file:') {
+    log.push('❌ HALAMAN INI DIBUKA VIA file://');
+    log.push('   Fetch TIDAK BISA jalan di file:// karena alasan keamanan browser.');
+    log.push('   Solusi: upload index.html ke hosting (GitHub Pages, Netlify) ATAU');
+    log.push('   deploy ulang Web App dan akses via URL deployment Google.');
+    diagEl.textContent = log.join('\n');
+    diagEl.style.background = '#fdecea';
+    return;
+  }
+
+  // Cek mode
+  if (isWebAppMode) {
+    log.push('✅ Mode Web App aktif.');
+    log.push('   Mencoba google.script.run.apiGetDataLabel()...');
+    diagEl.textContent = log.join('\n');
+
+    google.script.run
+      .withSuccessHandler(function(result) {
+        log.push('');
+        log.push('✅ BERHASIL!');
+        log.push('success: ' + result.success);
+        if (result.success) {
+          log.push('Total ruang: ' + (result.ruangList ? result.ruangList.length : 0));
+          log.push('Event: ' + (result.eventInfo ? result.eventInfo.namaSekolah : '-'));
+        } else {
+          log.push('Error: ' + result.error);
+        }
+        diagEl.textContent = log.join('\n');
+        diagEl.style.background = '#e8f5e9';
+      })
+      .withFailureHandler(function(err) {
+        log.push('');
+        log.push('❌ GAGAL: ' + (err.message || err));
+        log.push('');
+        log.push('Kemungkinan penyebab:');
+        log.push('1. Fungsi apiGetDataLabel belum di-deploy (perlu deploy ulang)');
+        log.push('2. Script error - cek Apps Script editor > Executions');
+        log.push('3. Authorization belum diberikan');
+        diagEl.textContent = log.join('\n');
+        diagEl.style.background = '#fdecea';
+      })
+      .apiGetDataLabel();
+  } else {
+    // Mode Standalone - test fetch
+    var webAppUrl = localStorage.getItem('webAppUrl') || WEB_APP_URL;
+    var testUrl = webAppUrl + '?action=apiGetDataLabel';
+    log.push('Test URL: ' + testUrl);
+    log.push('');
+    log.push('⏳ Mengirim fetch...');
+    diagEl.textContent = log.join('\n');
+
+    fetch(testUrl, {
+      method: 'GET',
+      mode: 'cors',
+      redirect: 'follow',
+      cache: 'no-cache'
+    })
+    .then(function(r) {
+      log.push('Status: ' + r.status + ' ' + r.statusText);
+      log.push('Type: ' + r.type);
+      log.push('URL redirect: ' + r.url);
+      return r.text();
+    })
+    .then(function(text) {
+      log.push('Response length: ' + text.length + ' chars');
+      log.push('Response preview: ' + text.substring(0, 200));
+      try {
+        var data = JSON.parse(text);
+        log.push('');
+        log.push('✅ JSON valid!');
+        log.push('success: ' + data.success);
+        if (data.success) {
+          log.push('Total ruang: ' + (data.ruangList ? data.ruangList.length : 0));
+        }
+        diagEl.textContent = log.join('\n');
+        diagEl.style.background = '#e8f5e9';
+      } catch (e) {
+        log.push('');
+        log.push('❌ Response bukan JSON valid.');
+        log.push('Kemungkinan: Web App minta login Google.');
+        log.push('Solusi: deploy ulang dengan access "Anyone" (bukan "Anyone with Google account")');
+        diagEl.textContent = log.join('\n');
+        diagEl.style.background = '#fdecea';
+      }
+    })
+    .catch(function(err) {
+      log.push('');
+      log.push('❌ FETCH GAGAL: ' + (err.message || err));
+      log.push('');
+      log.push('Penyebab umum:');
+      log.push('1. Web App belum di-deploy dengan access "Anyone"');
+      log.push('2. URL Web App salah');
+      log.push('3. Koneksi internet/CORS block');
+      log.push('4. Halaman dibuka via file:// (tidak bisa fetch)');
+      diagEl.textContent = log.join('\n');
+      diagEl.style.background = '#fdecea';
+    });
+  }
 }
 
 function fillConfigForm() {
