@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <base target="_top">
+  <link rel="icon" type="image/jpeg" href="https://yanuar-moga.github.io/assets/logo.jpg">
   <title>Jadwal Pengawas ASAS — SMP Negeri 1 Moga</title>
   <style>
     :root {
@@ -28,7 +29,8 @@
     .lockcard input:focus { outline: none; border-color: var(--ok); }
     .lockcard button { width: 100%; padding: 12px; font-size: 1rem; }
     #lockErr { color: #b3261e; font-size: .82rem; min-height: 18px; margin-top: 10px; }
-    .lockcard .hint { font-size: .72rem; color: var(--muted); margin-top: 14px; }
+    .lockcard .locklogo { height: clamp(56px, 14vw, 76px); width: auto; margin: 0 auto 10px;
+                          border-radius: 10px; object-fit: contain; }
     .shake { animation: shake .35s; }
     @keyframes shake { 25% { transform: translateX(-6px);} 50% { transform: translateX(6px);} 75% { transform: translateX(-4px);} }
 
@@ -36,9 +38,9 @@
                  border-radius: 14px; padding: 20px clamp(14px, 4vw, 28px); }
     header.top h2 { margin: 0 0 4px; font-size: clamp(1.1rem, 3.5vw, 1.55rem); }
     header.top .sub { opacity: .85; font-size: clamp(.78rem, 2.5vw, .95rem); }
-    .urlbox { margin-top: 12px; background: rgba(255,255,255,.14); border: 1px dashed rgba(255,255,255,.5);
-              border-radius: 10px; padding: 10px 12px; font-size: .8rem; word-break: break-all; cursor: pointer; }
-    .urlbox b { color: #ffe082; }
+    header.top .brand { display: flex; align-items: center; gap: 14px; }
+    header.top .logo { height: clamp(44px, 9vw, 64px); width: auto; border-radius: 10px;
+                       background: #fff; padding: 4px; object-fit: contain; flex: none; }
     .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 16px 0; }
     .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
     .stat .n { font-size: 1.35rem; font-weight: 700; color: var(--primary); }
@@ -87,24 +89,25 @@
 <!-- ============ LAYER 1: LOGIN PIN ============ -->
 <div id="lock">
   <div class="lockcard" id="lockcard">
+    <img class="locklogo" src="https://yanuar-moga.github.io/assets/logo.jpg" alt="Logo"
+         onerror="this.style.display='none'">
     <h1>🔐 Jadwal Pengawas ASAS</h1>
     <div class="sub">SMP Negeri 1 Moga — Desember 2026</div>
     <input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="••••">
     <button class="hijau" onclick="login()">Masuk</button>
     <div id="lockErr"></div>
-    <div class="hint">Layer 1 — PIN disimpan di sheet <b>CONFIG</b> (sel B3) spreadsheet.<br>Bawaan PIN: <b>1234</b> — segera ganti di sheet CONFIG.</div>
   </div>
 </div>
 
 <div class="wrap">
   <header class="top">
-    <h2>🎨 Sistem Jadwal Pengawas ASAS</h2>
-    <div class="sub" id="subSekolah">SMP Negeri 1 Moga — Asesmen Sumatif Akhir Semester</div>
-    <div class="urlbox" id="urlbox" title="Klik untuk menyalin URL">
-      <b>URL APLIKASI INI:</b>
-      <span id="apptext"></span>
-      <span id="aptnote"></span>
-      <div id="modenote" style="margin-top:4px;opacity:.8"></div>
+    <div class="brand">
+      <img class="logo" src="https://yanuar-moga.github.io/assets/logo.jpg" alt="Logo"
+           onerror="this.style.display='none'">
+      <div>
+        <h2>🎨 Sistem Jadwal Pengawas ASAS</h2>
+        <div class="sub" id="subSekolah">SMP Negeri 1 Moga — Asesmen Sumatif Akhir Semester</div>
+      </div>
     </div>
   </header>
 
@@ -140,6 +143,17 @@
   </section>
 
   <section>
+    <h3>🛠️ Perbaiki Bentrok Otomatis</h3>
+    <p class="hint">Menganalisis bentrok dan mengusulkan <b>perubahan minimal</b>: jadwal yang sudah benar TIDAK disentuh. Pengawas ruang yang tercatat cadangan tetap di ruangnya (dilepas dari daftar cadangan), ruang ganda diisi pengawas cadangan. Sebelum diterapkan, sheet <b>JADWAL</b> otomatis di-backup ke sheet <b>JADWAL_BACKUP</b>.</p>
+    <div class="rowctrl">
+      <button class="hijau" id="btnAutoPreview" onclick="autoPreview()">🔍 Analisis &amp; Tampilkan Rencana</button>
+      <button id="btnAutoApply" onclick="autoApply()" disabled style="background:#b3261e">✅ Terapkan ke Sheet JADWAL</button>
+      <span class="statusline" id="stAuto"></span>
+    </div>
+    <div id="autoWrap"><div class="load">Belum dianalisis — klik tombol analisis.</div></div>
+  </section>
+
+  <section>
     <h3>Unduh PDF</h3>
     <p class="hint">PDF per pengawas = cetakan sheet <b>JADWAL</b> (logo, tanda tangan &amp; stempel yang ditempel di sheet ikut tercetak) dengan highlight hijau stabillo pada jadwal pengawas bersangkutan.</p>
     <div class="rowctrl">
@@ -171,7 +185,9 @@
     cekGanda:   { fn: 'webCekGanda',     args: ['pin'],           timeout: 90000 },
     buatPdf:    { fn: 'webBuatPdf',      args: ['pin', 'kode'],   timeout: 120000 },
     buatSemua:  { fn: 'webBuatSemuaPdf', args: ['pin'],           timeout: 420000 },
-    pdfMatriks: { fn: 'webPdfMatriks',   args: ['pin'],           timeout: 120000 }
+    pdfMatriks: { fn: 'webPdfMatriks',   args: ['pin'],           timeout: 120000 },
+    autoFixPreview: { fn: 'webAutoFixPreview', args: ['pin'],    timeout: 120000 },
+    autoFixApply:   { fn: 'webAutoFixApply',   args: ['pin'],    timeout: 180000 }
   };
 
   function jsonp_(url, timeout, onOk, onErr) {
@@ -299,7 +315,7 @@
       var berat = konflik.filter(function (x) { return x.jenis !== 'RUANG TANPA PENGAWAS'; }).length;
       $('bannerKonflik').style.display = 'block';
       $('bannerKonflik').innerHTML = '⚠️ Ada <b>' + berat + ' jadwal ganda/bentrok</b> dan ' +
-        (konflik.length - berat) + ' ruang tanpa pengawas. Periksa bagian <b>Cek Jadwal Ganda</b> sebelum mencetak PDF.';
+        (konflik.length - berat) + ' ruang tanpa pengawas. Gunakan bagian <b>Perbaiki Bentrok Otomatis</b> sebelum mencetak PDF.';
     } else {
       $('bannerKonflik').style.display = 'none';
     }
@@ -442,6 +458,86 @@
     });
   }
 
+  // ---------- perbaiki bentrok otomatis ----------
+  var RENCANA = null;
+
+  function badgeAuto(jenis) {
+    return jenis === 'PERLU DIISI MANUAL' ? 'badge merah' : 'badge amber';
+  }
+
+  function renderAuto(rencana, konflikSisa, judul) {
+    if (!rencana.length) {
+      $('autoWrap').innerHTML = '<div class="load">✅ Tidak ada perubahan yang diperlukan — jadwal sudah bersih.' +
+        (konflikSisa && konflikSisa.length
+          ? '<br>Catatan: masih ada ' + konflikSisa.length +
+            ' temuan pasif (ruang kosong) yang sengaja tidak diubah.'
+          : '') + '</div>';
+      $('btnAutoApply').disabled = true;
+      RENCANA = null;
+      return;
+    }
+    var nManual = rencana.filter(function (x) { return x.jenis === 'PERLU DIISI MANUAL'; }).length;
+    var h = '<div class="scroll"><table class="ganda"><tr><th style="width:24%">Jenis perubahan</th>' +
+            '<th style="width:26%">Sesi</th><th>Detail</th></tr>';
+    rencana.forEach(function (x) {
+      h += '<tr><td><span class="' + badgeAuto(x.jenis) + '">' + esc(x.jenis) + '</span></td>' +
+           '<td>' + esc(x.sesi) + '</td><td>' + esc(x.detail) + '</td></tr>';
+    });
+    h += '</table></div>';
+    h += '<div class="statusline" style="margin-top:8px">' + esc(judul) +
+         (nManual ? ' — <b>' + nManual + ' ruang perlu diisi manual.</b>' : '') + '</div>';
+    $('autoWrap').innerHTML = h;
+    $('btnAutoApply').disabled = false;
+    RENCANA = rencana;
+  }
+
+  function autoPreview() {
+    var b = $('btnAutoPreview');
+    b.disabled = true;
+    $('stAuto').textContent = '⏳ Menganalisis…';
+    callApi('autoFixPreview', { pin: PIN }, function (r) {
+      b.disabled = false; $('stAuto').textContent = '';
+      if (!cekOk(r)) return;
+      renderAuto(r.rencana || [], r.konflikSisa || [],
+        (r.rencana || []).length + ' perubahan diusulkan; konflik tersisa setelah perbaikan: ' +
+        (r.konflikSisa || []).length + ' temuan.');
+    }, function (er) {
+      b.disabled = false; $('stAuto').textContent = '';
+      tampilErr(er && er.message ? er.message : er);
+    });
+  }
+
+  function autoApply() {
+    if (!RENCANA) return;
+    if (!confirm('Terapkan ' + RENCANA.length + ' perubahan ke sheet JADWAL?\n' +
+                 'Sheet JADWAL_BACKUP dibuat otomatis sebagai cadangan.')) return;
+    var b = $('btnAutoApply'), b2 = $('btnAutoPreview');
+    b.disabled = true; b2.disabled = true;
+    $('stAuto').textContent = '⏳ Membuat backup & menyimpan perubahan…';
+    callApi('autoFixApply', { pin: PIN }, function (r) {
+      b.disabled = false; b2.disabled = false; $('stAuto').textContent = '';
+      if (!cekOk(r)) return;
+      var n = r.perubahan || 0;
+      if (!n) {
+        $('autoWrap').innerHTML = '<div class="load">✅ Tidak ada yang perlu diubah.</div>';
+        RENCANA = null;
+        return;
+      }
+      var data = r.data || {};
+      var sisa = data.konflik || [];
+      $('autoWrap').innerHTML =
+        '<div>✅ <b>' + n + ' perubahan diterapkan</b> ke sheet JADWAL (backup: sheet "JADWAL_BACKUP").</div>' +
+        (sisa.length
+          ? '<div>ℹ️ Konflik tersisa: <b>' + sisa.length + '</b> temuan (lihat bagian Cek Jadwal Ganda).</div>'
+          : '<div>🎉 Tidak ada bentrok tersisa.</div>');
+      if (data.ok) { DATA = data; render(); }
+      RENCANA = null;
+    }, function (er) {
+      b.disabled = false; b2.disabled = false; $('stAuto').textContent = '';
+      tampilErr(er && er.message ? er.message : er);
+    });
+  }
+
   // ---------- aksi PDF ----------
   function buatSatu() {
     if (!KODE_AKTIF) return;
@@ -491,19 +587,8 @@
     });
   }
 
-  // ---------- URL aplikasi + mode ----------
-  (function () {
-    document.querySelector('#apptext').textContent = APP_URL;
-    $('modenote').textContent = IS_GAS
-      ? 'Mode: berjalan di Apps Script (google.script.run).'
-      : 'Mode: halaman mandiri (GitHub Pages / file HTML) — data diambil dari Apps Script via JSONP.';
-    $('urlbox').addEventListener('click', function () {
-      if (navigator.clipboard) navigator.clipboard.writeText(APP_URL);
-      $('aptnote').textContent = '  ✓ tersalin';
-      setTimeout(function () { $('aptnote').textContent = ''; }, 1600);
-    });
-    $('pin').focus();
-  })();
+  // ---------- fokus awal ----------
+  $('pin').focus();
 </script>
 </body>
 </html>
