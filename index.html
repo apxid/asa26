@@ -1279,6 +1279,72 @@
     body.printing-denah .denah-page:last-child { page-break-after: auto; }
   }
 
+  /* ============ CETAK NO MEJA (F4 Portrait, 2 kolom × 16 baris) ============ */
+  .meja-print-only { display: none; }
+  /* Visual base — dipakai preview di layar & hasil cetak (identik) */
+  .meja-page {
+    width: 210mm; height: 330mm; background: #fff;
+    box-sizing: border-box; overflow: hidden;
+    display: flex; flex-direction: column;
+    padding: 4mm 5mm;
+  }
+  .meja-header {
+    text-align: center; font-family: Arial, sans-serif;
+    font-weight: bold; color: #000;
+    margin-bottom: 2mm; padding-bottom: 1mm;
+    border-bottom: .5pt solid #000; flex-shrink: 0;
+  }
+  .meja-header .meja-title {
+    font-size: 12pt; font-family: "Arial Black", Arial, sans-serif;
+    font-weight: 900; margin-bottom: 0;
+  }
+  .meja-header .meja-sub {
+    font-size: 8pt; font-family: Arial, sans-serif; font-weight: bold;
+  }
+  .meja-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 0; flex: 1; min-height: 0;
+  }
+  .meja-col {
+    display: grid; grid-template-rows: repeat(16, 1fr);
+    gap: 0; min-height: 0;
+  }
+  .meja-cell {
+    border: 1.5pt solid #000; border-radius: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: "Arial Black", Arial, sans-serif;
+    font-weight: 900; font-size: 36pt; color: #000;
+    text-align: center; margin: 0; box-sizing: border-box;
+    min-height: 0; overflow: hidden;
+  }
+  .meja-col:first-child .meja-cell { border-right: .75pt solid #000; }
+  .meja-col:last-child .meja-cell { border-left: .75pt solid #000; }
+  .meja-col .meja-cell + .meja-cell { border-top: 0; }
+
+  /* Preview di layar: lembar F4 di-scale agar pas lebar kontainer */
+  .meja-scale { width: 100%; max-width: 820px; margin: 0 auto; position: relative; }
+  .meja-scale .meja-page {
+    transform-origin: top left;
+    box-shadow: 0 8px 30px rgba(15,37,87,.18);
+    outline: 1px solid #d1d5db;
+  }
+
+  @media print {
+    body.printing-meja .header,
+    body.printing-meja .nav-tabs,
+    body.printing-meja .container,
+    body.printing-meja .modal-overlay,
+    body.printing-meja .app-footer,
+    body.printing-meja #pdfLoadingOverlay,
+    body.printing-meja .card-print-only,
+    body.printing-meja .denah-print-only { display: none !important; }
+    body.printing-meja .meja-print-only { display: block; }
+    body.printing-meja .meja-page {
+      page-break-after: always; page-break-inside: avoid;
+    }
+    body.printing-meja .meja-page:last-child { page-break-after: auto; }
+  }
+
   /* ============ PREVIEW INFO BANNER ============ */
   .preview-banner {
     background: #e8f4fd;
@@ -1376,6 +1442,7 @@
     <button class="tab-btn" data-tab="piket">📋 Daftar Piket</button>
     <button class="tab-btn" data-tab="kartu">💳 Cetak Kartu ASAS</button>
     <button class="tab-btn" data-tab="denah">🪑 Denah Kursi</button>
+    <button class="tab-btn" data-tab="meja">🔢 Cetak No Meja</button>
     <button class="tab-btn" data-tab="config">⚙️ Konfigurasi</button>
   </div>
 </div>
@@ -1563,6 +1630,45 @@
     </div>
   </div>
 
+  <!-- ============ TAB: CETAK NO MEJA ============ -->
+  <div id="tab-meja" class="tab-content">
+    <div class="stat-grid">
+      <div class="stat-card info">
+        <div class="label">Total Ruang</div>
+        <div class="value" id="mejaStatRuang">-</div>
+      </div>
+      <div class="stat-card success">
+        <div class="label">Total Nomor</div>
+        <div class="value" id="mejaStatNomor">-</div>
+      </div>
+      <div class="stat-card warning">
+        <div class="label">Halaman F4</div>
+        <div class="value" id="mejaStatPage">-</div>
+      </div>
+    </div>
+
+    <div class="toolbar" style="flex-wrap:wrap;gap:10px;">
+      <div class="search-box" style="min-width:240px;">
+        <select id="mejaFilterRuang" onchange="applyMejaFilter()" style="width:100%;">
+          <option value="">Semua Ruang</option>
+        </select>
+      </div>
+      <button class="btn btn-secondary" onclick="loadDataMeja()">🔄 Muat Data</button>
+      <button class="btn btn-success" onclick="printMeja()">🖨️ Print No Meja</button>
+      <button class="btn btn-warning" onclick="saveMejaAsPDF()">📄 Simpan PDF</button>
+    </div>
+
+    <div class="config-note">
+      💡 Nomor peserta dicetak di kertas <strong>F4/HVS Portrait (21cm × 33cm)</strong>. <strong>1 ruang per lembar</strong>, layout <strong>2 kolom × 16 baris = 32 nomor</strong> (kolom kiri = Kelas A, kolom kanan = Kelas B). Pilih ruang tunggal atau "Semua Ruang" lalu klik Print.
+    </div>
+
+    <div id="mejaPreview" style="background:#fff;border-radius:8px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,0.06);min-height:300px;">
+      <div class="loading"><div class="spinner"></div>Klik "Muat Data" untuk memuat data nomor meja...</div>
+    </div>
+
+    <div id="mejaPagination" class="pagination" style="display:none;"></div>
+  </div>
+
   <!-- ============ TAB: KONFIGURASI ============ -->
   <div id="tab-config" class="tab-content">
     <div class="config-form">
@@ -1728,6 +1834,9 @@
 <!-- ============ DENAH PRINT AREA (denah kursi F4 landscape) ============ -->
 <div id="denahPrintArea" class="denah-print-only"></div>
 
+<!-- ============ MEJA PRINT AREA (no meja F4 portrait) ============ -->
+<div id="mejaPrintArea" class="meja-print-only"></div>
+
 <!-- ============ FOOTER + ABOUT MODAL ============ -->
 <footer class="app-footer">
   <a class="about-link" onclick="openAboutModal()" title="Tentang Aplikasi">About</a>
@@ -1796,6 +1905,9 @@ var state = {
   kartuFiltered: null, // daftar peserta setelah filter
   kartuPage: 1,        // halaman preview kartu saat ini
   dataDenah: null,     // ruangList untuk denah (sumber sama dengan dataPeserta)
+  dataMeja: null,      // ruangList untuk cetak no meja (sumber sama dengan dataPeserta)
+  mejaFiltered: null,  // ruangList setelah filter ruang
+  mejaPage: 1,         // halaman preview meja (1 ruang/halaman)
   eventInfo: null,
   config: loadConfig(),
   selectedRuang: new Set()  // ruang yang dipilih untuk print
@@ -2977,15 +3089,20 @@ function saveCardsAsPDF() {
 window.addEventListener('afterprint', function() {
   document.body.classList.remove('printing-cards');
   document.body.classList.remove('printing-denah');
+  document.body.classList.remove('printing-meja');
   var cs = document.getElementById('card-portrait-style');
   if (cs) cs.remove();
   var ds = document.getElementById('denah-landscape-style');
   if (ds) ds.remove();
+  var ms = document.getElementById('meja-portrait-style');
+  if (ms) ms.remove();
   // Bersihkan card & denah print area
   var area = document.getElementById('cardPrintArea');
   if (area) area.innerHTML = '';
   var denahArea = document.getElementById('denahPrintArea');
   if (denahArea) denahArea.innerHTML = '';
+  var mejaArea = document.getElementById('mejaPrintArea');
+  if (mejaArea) mejaArea.innerHTML = '';
 });
 
 // ============================================================
@@ -3501,8 +3618,259 @@ function setupTabs() {
       if (tab === 'piket' && !state.dataPeserta) loadDataPeserta();
       if (tab === 'kartu' && !state.dataKartu) loadDataKartu();
       if (tab === 'denah' && !state.dataDenah) loadDataDenah();
+      if (tab === 'meja' && !state.dataMeja) loadDataMeja();
     });
   });
+}
+
+// ============================================================
+// ===== FUNGSI: CETAK NO MEJA (F4 Portrait, 2 kolom × 16 baris) ==
+// ============================================================
+// Sumber data: state.dataMeja = ruangList dari apiGetDataPeserta
+// (sama dengan piket/denah — tidak perlu API baru).
+// Setiap ruang -> 1 lembar F4 portrait: header + grid 2 kolom × 16 baris.
+// Kolom kiri = Kelas A (listA), kolom kanan = Kelas B (listB).
+// Tiap cell menampilkan noPeserta (field noPes di item peserta).
+
+// ===== LOAD DATA MEJA =====
+function loadDataMeja() {
+  var body = document.getElementById('mejaPreview');
+  body.innerHTML = '<div class="loading"><div class="spinner"></div>Memuat data peserta...</div>';
+  var pag = document.getElementById('mejaPagination');
+  if (pag) pag.style.display = 'none';
+
+  callApi('apiGetDataPeserta', function(err, result) {
+    if (err) {
+      showError(err.message || String(err));
+      body.innerHTML = '<div class="error-msg">Gagal memuat: ' + escapeHtml(err.message || err) + '</div>';
+      return;
+    }
+    if (!result || !result.success) {
+      showError(result ? result.error : 'Gagal memuat data');
+      body.innerHTML = '<div class="error-msg">Gagal memuat data peserta.</div>';
+      return;
+    }
+    state.dataMeja = result.ruangList || [];
+    if (result.eventInfo) state.eventInfo = result.eventInfo;
+    if (state.eventInfo) updateEventInfo();
+    populateMejaRuangDropdown(state.dataMeja);
+    applyMejaFilter();
+    hideError();
+  });
+}
+
+// ===== POPULATE DROPDOWN RUANG (tab meja) =====
+function populateMejaRuangDropdown(ruangList) {
+  var sel = document.getElementById('mejaFilterRuang');
+  if (!sel) return;
+  var html = '<option value="">Semua Ruang</option>';
+  (ruangList || []).forEach(function(r) {
+    html += '<option value="' + escapeAttr(r.ruang) + '">Ruang ' +
+            escapeHtml(r.ruang) + ' · ' + escapeHtml(r.bangunan || '') + '</option>';
+  });
+  sel.innerHTML = html;
+}
+
+// ===== APPLY FILTER (tab meja) =====
+function applyMejaFilter() {
+  if (!state.dataMeja) { renderMejaPreview(); return; }
+  var f = document.getElementById('mejaFilterRuang').value;
+  state.mejaFiltered = !f
+    ? state.dataMeja.slice()
+    : state.dataMeja.filter(function(r) { return String(r.ruang) === String(f); });
+  state.mejaPage = 1;
+  renderMejaPreview();
+  renderMejaStats();
+}
+
+// ===== STATS MEJA =====
+function renderMejaStats() {
+  var list = state.mejaFiltered || [];
+  var ruangEl = document.getElementById('mejaStatRuang');
+  var nomorEl = document.getElementById('mejaStatNomor');
+  var pageEl  = document.getElementById('mejaStatPage');
+  if (!state.dataMeja) {
+    if (ruangEl) ruangEl.textContent = '-';
+    if (nomorEl) nomorEl.textContent = '-';
+    if (pageEl) pageEl.textContent = '-';
+    return;
+  }
+  var totalNomor = 0;
+  list.forEach(function(r) {
+    totalNomor += (r.listA ? r.listA.length : 0) + (r.listB ? r.listB.length : 0);
+  });
+  if (ruangEl) ruangEl.textContent = list.length;
+  if (nomorEl) nomorEl.textContent = totalNomor;
+  if (pageEl)  pageEl.textContent  = list.length; // 1 ruang per lembar
+}
+
+// ===== BUILD MEJA PAGES (HTML — dipakai preview & print & PDF) =====
+function buildMejaPages(ruangList) {
+  var year = (state.eventInfo && state.eventInfo.tahunPelajaran)
+    || (state.config && state.config.cardYear) || '2026/2027';
+  var html = '';
+  (ruangList || []).forEach(function(r) {
+    var left  = (r.listA || []).slice().sort(function(a, b) { return Number(a.noPes || 0) - Number(b.noPes || 0); });
+    var right = (r.listB || []).slice().sort(function(a, b) { return Number(a.noPes || 0) - Number(b.noPes || 0); });
+
+    html += '<div class="meja-page">';
+    html += '<div class="meja-header">';
+    html += '<div class="meja-title">RUANG ' + escapeHtml(String(r.ruang || '')) +
+            (r.bangunan ? ' (' + escapeHtml(String(r.bangunan)) + ')' : '') + '</div>';
+    html += '<div class="meja-sub">NOMOR PESERTA · RUANG UJIAN ASAS · ' + escapeHtml(year) + '</div>';
+    html += '</div>';
+    html += '<div class="meja-grid">';
+
+    // Kolom kiri (16 cells) = Kelas A
+    html += '<div class="meja-col">';
+    for (var i = 0; i < 16; i++) {
+      var s = left[i];
+      html += '<div class="meja-cell">' + escapeHtml(s ? String(s.noPes) : '') + '</div>';
+    }
+    html += '</div>';
+
+    // Kolom kanan (16 cells) = Kelas B
+    html += '<div class="meja-col">';
+    for (var j = 0; j < 16; j++) {
+      var s2 = right[j];
+      html += '<div class="meja-cell">' + escapeHtml(s2 ? String(s2.noPes) : '') + '</div>';
+    }
+    html += '</div>';
+
+    html += '</div>'; // .meja-grid
+    html += '</div>'; // .meja-page
+  });
+  return html;
+}
+
+// ===== RENDER PREVIEW MEJA (1 ruang/halaman, di-scale) =====
+function renderMejaPreview() {
+  var body = document.getElementById('mejaPreview');
+  var pag  = document.getElementById('mejaPagination');
+  if (!state.mejaFiltered || state.mejaFiltered.length === 0) {
+    body.innerHTML = '<div class="loading">' +
+      (state.dataMeja && state.dataMeja.length ? 'Tidak ada ruang yang cocok dengan filter.' :
+       'Klik "Muat Data" untuk memuat data nomor meja.') + '</div>';
+    if (pag) pag.style.display = 'none';
+    return;
+  }
+
+  var totalPages = state.mejaFiltered.length; // 1 ruang per halaman preview
+  if (state.mejaPage > totalPages) state.mejaPage = 1;
+  var ruang = state.mejaFiltered[state.mejaPage - 1];
+
+  body.innerHTML = '<div class="meja-scale">' + buildMejaPages([ruang]) + '</div>';
+  requestAnimationFrame(scaleMejaPreview);
+
+  if (totalPages > 1) {
+    pag.style.display = 'flex';
+    var phtml = '<button ' + (state.mejaPage === 1 ? 'disabled' : '') + ' id="mejaPrev">‹ Sebelumnya</button>';
+    for (var p = 1; p <= totalPages; p++) {
+      phtml += '<button class="' + (p === state.mejaPage ? 'active' : '') + '" data-page="' + p + '">' + p + '</button>';
+    }
+    phtml += '<button ' + (state.mejaPage === totalPages ? 'disabled' : '') + ' id="mejaNext">Berikutnya ›</button>';
+    phtml += '<span class="info">Hal. ' + state.mejaPage + '/' + totalPages + ' · Ruang ' + escapeHtml(ruang.ruang) + '</span>';
+    pag.innerHTML = phtml;
+    pag.querySelectorAll('button[data-page]').forEach(function(b) {
+      b.onclick = function() { state.mejaPage = parseInt(b.dataset.page, 10); renderMejaPreview(); };
+    });
+    var prev = document.getElementById('mejaPrev');
+    var next = document.getElementById('mejaNext');
+    if (prev) prev.onclick = function() { state.mejaPage--; renderMejaPreview(); };
+    if (next) next.onclick = function() { state.mejaPage++; renderMejaPreview(); };
+  } else {
+    pag.style.display = 'none';
+  }
+}
+
+// ===== SCALE PREVIEW MEJA (lembar F4 di-scale agar pas lebar kontainer) =====
+function scaleMejaPreview() {
+  document.querySelectorAll('#mejaPreview .meja-scale').forEach(function(w) {
+    var page = w.querySelector('.meja-page');
+    if (!page) return;
+    var s = w.clientWidth / page.offsetWidth;
+    if (s > 0 && isFinite(s)) {
+      page.style.transform = 'scale(' + s + ')';
+      w.style.height = (page.offsetHeight * s) + 'px';
+    }
+  });
+}
+window.addEventListener('resize', scaleMejaPreview);
+
+// ===== PRINT NO MEJA (window.print) =====
+function printMeja() {
+  if (!state.mejaFiltered || state.mejaFiltered.length === 0) {
+    alert('Data belum dimuat. Klik "Muat Data" dulu.');
+    return;
+  }
+  var area = document.getElementById('mejaPrintArea');
+  area.innerHTML = buildMejaPages(state.mejaFiltered);
+  document.body.classList.add('printing-meja');
+  // Inject portrait @page (F4 portrait 210×330mm)
+  var style = document.createElement('style');
+  style.id = 'meja-portrait-style';
+  style.textContent = '@media print { @page { size: 210mm 330mm; margin: 0; } }';
+  document.head.appendChild(style);
+  setTimeout(function() { window.print(); }, 300);
+}
+
+// ===== SIMPAN PDF NO MEJA (html2pdf.js) =====
+function saveMejaAsPDF() {
+  if (!state.mejaFiltered || state.mejaFiltered.length === 0) {
+    alert('Data belum dimuat. Klik "Muat Data" dulu.');
+    return;
+  }
+  if (typeof html2pdf === 'undefined') {
+    alert('Pustaka html2pdf belum termuat. Periksa koneksi internet lalu coba lagi.');
+    return;
+  }
+
+  var tmp = document.createElement('div');
+  tmp.id = 'mejaPdfTmpContainer';
+  tmp.style.position = 'relative';
+  tmp.style.width = '210mm'; // F4 portrait width
+  tmp.style.margin = '0';
+  tmp.style.padding = '0';
+  tmp.style.background = '#fff';
+  tmp.style.zIndex = '1';
+  tmp.innerHTML = buildMejaPages(state.mejaFiltered);
+  document.body.appendChild(tmp);
+
+  // Tandai page-break antar lembar
+  var pages = tmp.querySelectorAll('.meja-page');
+  pages.forEach(function(p, idx) {
+    if (idx < pages.length - 1) p.classList.add('pdf-page-break');
+  });
+
+  var overlay = document.getElementById('pdfLoadingOverlay');
+  if (overlay) overlay.classList.add('active');
+
+  var today = new Date();
+  var yyyy = today.getFullYear();
+  var mm = String(today.getMonth() + 1).padStart(2, '0');
+  var dd = String(today.getDate()).padStart(2, '0');
+  var filename = 'No_Meja_ASAS_' + yyyy + '-' + mm + '-' + dd + '.pdf';
+
+  var opt = {
+    margin:      0,
+    filename:    filename,
+    image:       { type: 'jpeg', quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false },
+    jsPDF:       { orientation: 'portrait', unit: 'mm', format: [210, 330] },
+    pagebreak:   { mode: ['css', 'legacy'] }
+  };
+
+  html2pdf().set(opt).from(tmp).save()
+    .then(function() { cleanupAfterMejaPDF(); })
+    .catch(function(err) {
+      cleanupAfterMejaPDF();
+      alert('Gagal membuat PDF: ' + (err && err.message ? err.message : err));
+    });
+
+  function cleanupAfterMejaPDF() {
+    if (overlay) overlay.classList.remove('active');
+    if (tmp && tmp.parentNode) tmp.parentNode.removeChild(tmp);
+  }
 }
 
 // ===== UTILITY: ESCAPE HTML =====
