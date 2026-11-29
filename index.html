@@ -396,7 +396,7 @@
   .label-card {
     background: white;
     width: 100%;
-    aspect-ratio: 330 / 215;
+    aspect-ratio: 330 / 210;
     box-shadow: 0 2px 6px rgba(0,0,0,0.1);
     border-radius: 4px;
     overflow: hidden;
@@ -536,7 +536,7 @@
   /* ============ PRINT STYLES (F4 LANDSCAPE) ============ */
   @media print {
     @page {
-      size: 330mm 215mm; /* F4 / Folio landscape */
+      size: 330mm 210mm; /* F4 / Folio (HVS) 21cm x 33cm landscape */
       margin: 0;
     }
     html, body {
@@ -577,7 +577,7 @@
     }
     .label-card {
       width: 330mm !important;
-      height: 215mm !important;
+      height: 210mm !important;
       aspect-ratio: auto !important;
       page-break-after: always !important;
       page-break-inside: avoid !important;
@@ -880,7 +880,7 @@
         <button class="btn btn-sm btn-success" onclick="printSelected()">🖨️ Print Sekarang</button>
         <button class="btn btn-sm btn-warning" onclick="saveAsPDF()">📄 Simpan PDF</button>
         <span style="font-size:12px;color:#6c7a89;margin-left:auto;">
-          Klik kartu untuk pilih/batalkan. F4 / Folio (330mm × 215mm) Landscape.
+          Klik kartu untuk pilih/batalkan. F4 / HVS (21cm × 33cm) Landscape.
         </span>
       </div>
 
@@ -1537,7 +1537,7 @@ function autoFitLabelText() {
 }
 
 // ===== FUNGSI: SIMPAN PDF (html2pdf.js) =====
-// Membuat file PDF dengan ukuran F4 Landscape (330mm x 215mm) —
+// Membuat file PDF dengan ukuran F4/HVS Landscape (330mm x 210mm = 33cm x 21cm) —
 // satu halaman per kartu label.
 function saveAsPDF() {
   if (state.selectedRuang.size === 0) {
@@ -1591,7 +1591,7 @@ function saveAsPDF() {
     image:       { type: 'jpeg', quality: 0.98 },
     html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff',
                    windowWidth: grid.scrollWidth, windowHeight: grid.scrollHeight },
-    jsPDF:       { orientation: 'landscape', unit: 'mm', format: [330, 215] },
+    jsPDF:       { orientation: 'landscape', unit: 'mm', format: [330, 210] },
     pagebreak:   { mode: ['css', 'legacy'] }
   };
 
