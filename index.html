@@ -1192,6 +1192,7 @@
       <button class="btn btn-secondary" onclick="loadDataDenah()">🔄 Muat Data</button>
       <button class="btn btn-success" onclick="printDenah()">🖨️ Print Denah</button>
       <button class="btn btn-warning" onclick="saveDenahAsPDF()">📄 Simpan PDF Denah</button>
+      <button class="btn btn-secondary" onclick="exportDenahExcel()" style="background:#16a34a;">📥 Export Excel</button>
     </div>
 
     <div class="config-note">
@@ -2643,9 +2644,11 @@ function renderDenah() {
   container.innerHTML = renderDenahPageHtml(ruang);
 }
 
-// ===== FUNGSI: RENDER 1 DENAH PAGE HTML =====
-// Membangun tabel denah kursi dengan layout mengular (snake).
-function renderDenahPageHtml(ruang) {
+// ===== FUNGSI: BUILD DENAH GRID (snake layout) =====
+// Membangun grid 2D berisi pasangan {a, b} dengan layout mengular.
+// Reusable: dipakai oleh renderDenahPageHtml (HTML) & exportDenahExcel (Excel).
+// Return: { grid: 2D array of {a:{noPes,nama}, b:{noPes,nama}}, baris, kolomPair }
+function buildDenahGrid(ruang, barisOpt, kolomOpt) {
   var listA = (ruang.listA || []).slice().sort(function(a, b) {
     return (parseInt(a.noPes) || 0) - (parseInt(b.noPes) || 0);
   });
@@ -2653,11 +2656,18 @@ function renderDenahPageHtml(ruang) {
     return (parseInt(a.noPes) || 0) - (parseInt(b.noPes) || 0);
   });
 
-  var baris = parseInt(document.getElementById('denahBaris').value, 10) || 4;
-  var kolomSel = document.getElementById('denahKolom').value;
+  var baris = barisOpt || 4;
+  var kolomSel = kolomOpt || 'auto';
   var pairs = Math.max(listA.length, listB.length);
+
+  // Tangani ruang kosong — tetap kembalikan grid 1×1 kosong
   if (pairs === 0) {
-    return '<div class="loading">Ruang ini tidak memiliki peserta.</div>';
+    return {
+      grid: [[{ a: { noPes: '', nama: '' }, b: { noPes: '', nama: '' } }]],
+      baris: 1,
+      kolomPair: 1,
+      empty: true
+    };
   }
 
   var kolomPair;
@@ -2676,7 +2686,7 @@ function renderDenahPageHtml(ruang) {
       b: listB[i] || { noPes: '', nama: '' }
     });
   }
-  // Jika jumlah pasangan < grid (kolomPair*baris), sisa cell kosong
+  // Pad dengan cell kosong sampai memenuhi grid
   var totalCells = kolomPair * baris;
   while (pairArr.length < totalCells) pairArr.push({ a: {noPes:'', nama:''}, b: {noPes:'', nama:''} });
   // Jika pasangan lebih banyak dari grid, tambah kolom pair supaya muat
@@ -2690,24 +2700,34 @@ function renderDenahPageHtml(ruang) {
   // Snake fill: kolom paling kanan (col = kolomPair-1) diisi dari bawah ke atas (bottom-up)
   //             kolom kedua dari kanan (col = kolomPair-2) diisi dari atas ke bawah (top-down)
   //             dst. alternating
-  // Index peserta urut dari 0 = pair terkecil, ditempatkan mulai kanan-bawah.
   var grid = [];
   for (var r = 0; r < baris; r++) grid.push(new Array(kolomPair));
   var idx = 0;
   for (var c = kolomPair - 1; c >= 0; c--) {
-    var colIndexFromRight = kolomPair - 1 - c; // 0 = paling kanan, 1 = kedua kanan, dst.
+    var colIndexFromRight = kolomPair - 1 - c; // 0 = paling kanan
     if (colIndexFromRight % 2 === 0) {
-      // Bawah ke atas: row = baris-1, baris-2, ..., 0
-      for (var r = baris - 1; r >= 0; r--) {
-        grid[r][c] = pairArr[idx++];
-      }
+      // Bawah ke atas
+      for (var r = baris - 1; r >= 0; r--) grid[r][c] = pairArr[idx++];
     } else {
-      // Atas ke bawah: row = 0, 1, ..., baris-1
-      for (var r = 0; r < baris; r++) {
-        grid[r][c] = pairArr[idx++];
-      }
+      // Atas ke bawah
+      for (var r = 0; r < baris; r++) grid[r][c] = pairArr[idx++];
     }
   }
+  return { grid: grid, baris: baris, kolomPair: kolomPair, empty: false };
+}
+
+// ===== FUNGSI: RENDER 1 DENAH PAGE HTML =====
+// Membangun tabel denah kursi dengan layout mengular (snake).
+function renderDenahPageHtml(ruang) {
+  var baris = parseInt(document.getElementById('denahBaris').value, 10) || 4;
+  var kolomSel = document.getElementById('denahKolom').value;
+  var result = buildDenahGrid(ruang, baris, kolomSel);
+  if (result.empty) {
+    return '<div class="loading">Ruang ini tidak memiliki peserta.</div>';
+  }
+  var grid = result.grid;
+  var barisActual = result.baris;
+  var kolomPair = result.kolomPair;
 
   // Render tabel
   var html = '<div class="denah-page">';
@@ -2717,10 +2737,10 @@ function renderDenahPageHtml(ruang) {
           ' &nbsp;·&nbsp; Kelas B: ' + escapeHtml(ruang.kelasB || '-') +
           ' &nbsp;·&nbsp; Layout mengular (snake) dari kanan-bawah</div>';
   html += '<table class="denah-table"><tbody>';
-  for (var r = 0; r < baris; r++) {
+  for (var r = 0; r < barisActual; r++) {
     html += '<tr>';
     for (var c = 0; c < kolomPair; c++) {
-      if (c > 0) html += '<td class="denah-gap"></td>'; // gap antar kolom pair (lorong)
+      if (c > 0) html += '<td class="denah-gap"></td>'; // lorong antar kolom pair
       var p = grid[r][c];
       var aNo = (p && p.a && p.a.noPes) ? String(p.a.noPes) : '';
       var bNo = (p && p.b && p.b.noPes) ? String(p.b.noPes) : '';
@@ -2844,6 +2864,135 @@ function saveDenahAsPDF() {
   }
 }
 
+// ===== FUNGSI: EXPORT DENAH KURSI KE EXCEL =====
+// Setiap ruang menjadi sheet sendiri (nama sheet = kode ruang, mis. R1, R2, R3).
+// Layout mengular (snake) dipetakan ke cell Excel:
+//   - 1 cell pair = 2 kolom Excel (B kiri, A kanan)
+//   - Antara kolom pair ada 1 kolom kosong sebagai lorong (gap)
+//   - Baris 1 = judul, baris 2 = subtitle, baris 3 = header "Kelas B | Kelas A",
+//     baris 4..N = data denah snake
+function exportDenahExcel() {
+  if (!state.dataDenah || state.dataDenah.length === 0) {
+    alert('Data belum dimuat. Klik "Muat Data" dulu.');
+    return;
+  }
+  if (typeof XLSX === 'undefined') {
+    alert('Pustaka SheetJS (xlsx) belum termuat. Periksa koneksi internet lalu coba lagi.');
+    return;
+  }
+
+  var baris = parseInt(document.getElementById('denahBaris').value, 10) || 4;
+  var kolomSel = document.getElementById('denahKolom').value;
+
+  // Tentukan ruang yang akan di-export (terfilter atau semua)
+  var ruangKode = document.getElementById('denahFilterRuang').value;
+  var ruangList;
+  if (ruangKode) {
+    ruangList = state.dataDenah.filter(function(r) { return r.ruang === ruangKode; });
+  } else {
+    ruangList = state.dataDenah;
+  }
+
+  var wb = XLSX.utils.book_new();
+  var usedSheetNames = {};
+
+  ruangList.forEach(function(ruang) {
+    var result = buildDenahGrid(ruang, baris, kolomSel);
+    var grid = result.grid;
+    var barisActual = result.baris;
+    var kolomPair = result.kolomPair;
+
+    // Bangun AOA (array of arrays) untuk Excel
+    var aoa = [];
+
+    // Baris 0: Judul
+    var titleRow = [];
+    titleRow.push('DENAH KURSI RUANG ' + (ruang.ruang || '') + ' (' + (ruang.bangunan || '') + ')');
+    aoa.push(titleRow);
+
+    // Baris 1: Subtitle
+    var subRow = [];
+    subRow.push('Kelas A: ' + (ruang.kelasA || '-') + '  |  Kelas B: ' + (ruang.kelasB || '-') +
+                '  |  Layout mengular (snake) dari kanan-bawah');
+    aoa.push(subRow);
+
+    // Baris 2: Header per kolom pair ("Kelas B" | "Kelas A") + gap
+    var headerRow = [];
+    for (var c = 0; c < kolomPair; c++) {
+      if (c > 0) {
+        headerRow.push(''); // gap lorong
+        headerRow.push('');
+      }
+      headerRow.push('Kelas B');
+      headerRow.push('Kelas A');
+    }
+    aoa.push(headerRow);
+
+    // Baris 3..N+2: data denah snake
+    for (var r = 0; r < barisActual; r++) {
+      var row = [];
+      for (var c = 0; c < kolomPair; c++) {
+        if (c > 0) {
+          row.push(''); // gap lorong
+          row.push('');
+        }
+        var p = grid[r][c];
+        var bVal = (p && p.b && p.b.noPes) ? p.b.noPes : '';
+        var aVal = (p && p.a && p.a.noPes) ? p.a.noPes : '';
+        // Simpan sebagai string agar leading zero (mis. "7001") tidak hilang
+        row.push(bVal === '' ? '' : String(bVal));
+        row.push(aVal === '' ? '' : String(aVal));
+      }
+      aoa.push(row);
+    }
+
+    // Buat worksheet
+    var ws = XLSX.utils.aoa_to_sheet(aoa);
+
+    // Set column widths: pattern [B=10, A=10, gap=3] per kolom pair (kecuali gap di akhir)
+    var cols = [];
+    for (var c = 0; c < kolomPair; c++) {
+      if (c > 0) cols.push({ wch: 3 }); // gap lorong
+      cols.push({ wch: 10 }); // B
+      cols.push({ wch: 10 }); // A
+    }
+    ws['!cols'] = cols;
+
+    // Merge title & subtitle rows across all columns
+    var totalCols = cols.length;
+    if (totalCols > 1) {
+      ws['!merges'] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } }, // title
+        { s: { r: 1, c: 0 }, e: { r: 1, c: totalCols - 1 } }  // subtitle
+      ];
+    }
+
+    // Nama sheet = kode ruang (mis. "R1", "R2", "R3"). Validasi:
+    // - maks 31 karakter
+    // - tidak boleh mengandung [ ] : * ? / \
+    // - tidak boleh duplikat
+    var baseName = String(ruang.ruang || 'R?').replace(/[\[\]:\*\?\/\\]/g, '').substring(0, 31);
+    if (!baseName) baseName = 'Ruang';
+    var sheetName = baseName;
+    var suffix = 1;
+    while (usedSheetNames[sheetName.toLowerCase()]) {
+      suffix++;
+      var s = String(suffix);
+      sheetName = (baseName + '_' + s).substring(0, 31);
+    }
+    usedSheetNames[sheetName.toLowerCase()] = true;
+
+    XLSX.utils.book_append_sheet(wb, ws, sheetName);
+  });
+
+  // Generate file
+  var today = new Date();
+  var yyyy = today.getFullYear();
+  var mm = String(today.getMonth() + 1).padStart(2, '0');
+  var dd = String(today.getDate()).padStart(2, '0');
+  var filename = 'Denah_Kursi_ASAS_' + yyyy + '-' + mm + '-' + dd + '.xlsx';
+  XLSX.writeFile(wb, filename);
+}
 
 // ===== FUNGSI: SEARCH FILTER =====
 function setupSearch() {
