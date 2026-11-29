@@ -798,11 +798,11 @@
   .pcard .psign .prole { font-size: 7.5pt; margin-bottom: 1pt; text-align: left; position: relative; z-index: 1; }
   .pcard .psign .pttd-spacer { width: 100%; height: 21pt; flex: none; margin: 0; }
   /* TTD/stempel overlay — diperbesar ~15% (95×49 → 110×57pt) dan digeser
-     ke atas 1 baris (~7pt) agar lebih pas di area tanda tangan.
-     Proporsi letak tetap (left disesuaikan agar midpoint tetap sejajar). */
+     ke atas 1 baris (~7pt) lalu ke kiri 2 baris (~15pt) agar lebih pas
+     di area tanda tangan. Proporsi letak tetap sama. */
   .pcard .psign .pttd-img {
     position: absolute;
-    top: 0pt; left: -25pt;
+    top: 0pt; left: -40pt;
     width: 110pt;
     max-width: none;
     height: 57pt;
@@ -2166,6 +2166,21 @@ function shortKelas(kelasStr) {
   return String(kelasStr || '').replace(/KELAS\s*/i, '').trim();
 }
 
+// Format label ruang kelas: pastikan selalu diawali "Kelas "
+// — Jika input "7A"  -> "Kelas 7A"
+// — Jika input "Kelas 7A" -> "Kelas 7A" (tidak dobel)
+// — Jika input "Gedung B" -> "Gedung B" (bukan kelas, biarkan apa adanya)
+function formatRuangKelas(bangunan) {
+  if (!bangunan) return '';
+  var str = String(bangunan).trim();
+  // Jika sudah diawali "Kelas" (case-insensitive), pakai apa adanya
+  if (/^kelas\s/i.test(str)) return str;
+  // Jika format seperti "7A", "8B", "9C" (angka + huruf) → prefix "Kelas "
+  if (/^\d+[a-z]/i.test(str)) return 'Kelas ' + str;
+  // Lainnya (mis. "Gedung A", "Lab IPA") biarkan apa adanya
+  return str;
+}
+
 // ===== FUNGSI: LOAD DATA KARTU =====
 // Memakai apiGetDataPeserta (sama dengan tab Daftar Piket), lalu flatten
 // listA/listB tiap ruang menjadi array peserta tunggal.
@@ -2379,7 +2394,7 @@ function renderLeftCard(s) {
         '<tr><td class="lbl">No. Peserta</td><td class="sep">:</td><td class="val">' + escapeHtml(s.noPeserta || '-') + '</td></tr>' +
         '<tr><td class="lbl">Nama Peserta</td><td class="sep">:</td><td class="val">' + escapeHtml(s.nama || '-') + '</td></tr>' +
         '<tr><td class="lbl">Kelas</td><td class="sep">:</td><td class="val">' + escapeHtml(kelasSh) + '</td></tr>' +
-        '<tr><td class="lbl">Ruang</td><td class="sep">:</td><td class="val">' + escapeHtml(s.ruang || '-') + (s.bangunan ? ' (' + escapeHtml(s.bangunan) + ')' : '') + '</td></tr>' +
+        '<tr><td class="lbl">Ruang</td><td class="sep">:</td><td class="val">' + escapeHtml(s.ruang || '-') + (s.bangunan ? ' (' + escapeHtml(formatRuangKelas(s.bangunan)) + ')' : '') + '</td></tr>' +
       '</table></div>' +
       '<div class="psign">' +
         '<div class="prole">Kepala Sekolah,</div>' +
