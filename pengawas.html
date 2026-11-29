@@ -34,8 +34,40 @@
     .shake { animation: shake .35s; }
     @keyframes shake { 25% { transform: translateX(-6px);} 50% { transform: translateX(6px);} 75% { transform: translateX(-4px);} }
 
+    /* ---------- animasi ---------- */
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    @keyframes popIn { 0% { opacity: 0; transform: scale(.94); } 60% { transform: scale(1.02); } 100% { opacity: 1; transform: none; } }
+    @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+    @keyframes pulseAmber { 0%, 100% { box-shadow: 0 0 0 0 rgba(240,192,136,.55); } 50% { box-shadow: 0 0 0 9px rgba(240,192,136,0); } }
+    @keyframes merahDetak { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.16); } }
+    .lockcard { animation: popIn .55s cubic-bezier(.34,1.56,.64,1) both; }
+    .lockcard .locklogo { animation: bob 3.6s ease-in-out .6s infinite; }
+    header.top { animation: fadeUp .45s ease both; }
+    .stats .stat { animation: fadeUp .45s ease both; }
+    .stats .stat:nth-child(2) { animation-delay: .05s; }
+    .stats .stat:nth-child(3) { animation-delay: .1s; }
+    .stats .stat:nth-child(4) { animation-delay: .15s; }
+    .stats .stat:nth-child(5) { animation-delay: .2s; }
+    section { animation: fadeUp .5s ease both; }
+    section:nth-of-type(1) { animation-delay: .05s; }
+    section:nth-of-type(2) { animation-delay: .12s; }
+    section:nth-of-type(3) { animation-delay: .19s; }
+    section:nth-of-type(4) { animation-delay: .26s; }
+    .banner-konflik { animation: fadeUp .4s ease both, pulseAmber 2.4s ease-in-out 1.1s infinite; }
+    .stat .n.merah { animation: merahDetak 1.6s ease-in-out infinite; }
+    table.mx td { transition: background-color .25s ease; }
+    .load { animation: fadeUp .35s ease both; }
+    .chip-exc, .legend .chip { animation: popIn .3s ease both; }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+    }
+
     header.top { background: linear-gradient(135deg, var(--primary), #33507e); color: #fff;
-                 border-radius: 14px; padding: 20px clamp(14px, 4vw, 28px); }
+                 border-radius: 14px; padding: 20px clamp(14px, 4vw, 28px);
+                 display: flex; align-items: center; justify-content: space-between;
+                 gap: 12px; flex-wrap: wrap; }
+    #btnKeluar { background: rgba(255,255,255,.16); }
+    #btnKeluar:hover { background: rgba(255,255,255,.32); filter: none; }
     header.top h2 { margin: 0 0 4px; font-size: clamp(1.1rem, 3.5vw, 1.55rem); }
     header.top .sub { opacity: .85; font-size: clamp(.78rem, 2.5vw, .95rem); }
     header.top .brand { display: flex; align-items: center; gap: 14px; }
@@ -73,7 +105,8 @@
                        font-weight: 700; font-size: .95rem; padding: 0; line-height: 1; }
     button { border: 0; border-radius: 9px; padding: 10px 16px; font-size: .88rem; font-weight: 600; cursor: pointer;
              background: var(--primary); color: #fff; transition: .15s; }
-    button:hover { filter: brightness(1.12); }
+    button:hover { filter: brightness(1.12); transform: translateY(-1px); }
+    button:active { transform: scale(.96); }
     button:disabled { opacity: .55; cursor: wait; }
     button.hijau { background: var(--ok); }
     button.abu { background: #5b6472; }
@@ -118,6 +151,8 @@
         <div class="sub" id="subSekolah">SMP Negeri 1 Moga — Asesmen Sumatif Akhir Semester</div>
       </div>
     </div>
+    <button class="abu" id="btnKeluar" onclick="keluar()"
+            title="Hapus sesi login dan kembali ke halaman PIN">🚪 Keluar</button>
   </header>
 
   <div class="stats">
@@ -156,10 +191,15 @@
     <p class="hint">Dua cara: <b>Rencana Perbaikan Minimal</b> (jadwal yang sudah benar tidak disentuh) atau <b>Saran Jadwal Baru</b> (mulai dari jadwal asli, diubah seperlunya sampai 100% bebas bentrok). Aturan pengecualian di bawah dipatuhi keduanya. Sebelum diterapkan, sheet <b>JADWAL</b> otomatis di-backup ke sheet <b>JADWAL_BACKUP</b>.</p>
 
     <div class="blok-exc">
-      <b>🚫 Aturan "tidak bisa hari"</b> — pengawas tertentu tidak ditempatkan pada hari tertentu
-      (contoh: Pipit Puspaningrum tidak mengawasi hari Senin). Tersimpan di sheet <b>KECUALI HARI</b>.
+      <b>🚫 Aturan hari</b> — pengawas tertentu <i>tidak bisa</i> mengawas pada hari tertentu, atau
+      <i>hanya bisa</i> mengawas pada hari tertentu (contoh: Puspa Indah Purwaningrum tidak mengawasi
+      hari Senin; Bu Rina hanya bisa hari Kamis). Tersimpan di sheet <b>KECUALI HARI</b>.
       <div class="rowctrl" style="margin-bottom:0">
         <select id="excPilih"><option value="">— pilih pengawas —</option></select>
+        <select id="excTipe">
+          <option value="TIDAK BISA">Tidak bisa mengawas</option>
+          <option value="HANYA BISA">Hanya bisa mengawas</option>
+        </select>
         <select id="excHari">
           <option>Senin</option><option>Selasa</option><option>Rabu</option>
           <option>Kamis</option><option>Jumat</option><option>Sabtu</option>
@@ -215,8 +255,8 @@
     autoFixPreview: { fn: 'webAutoFixPreview', args: ['pin'],    timeout: 120000 },
     autoFixApply:   { fn: 'webAutoFixApply',   args: ['pin'],    timeout: 180000 },
     excGet:         { fn: 'webExcGet',         args: ['pin'],    timeout: 60000 },
-    excAdd:         { fn: 'webExcAdd',         args: ['pin', 'kode', 'hari'], timeout: 60000 },
-    excDel:         { fn: 'webExcDel',         args: ['pin', 'kode', 'hari'], timeout: 60000 },
+    excAdd:         { fn: 'webExcAdd',         args: ['pin', 'kode', 'hari', 'tipe'], timeout: 60000 },
+    excDel:         { fn: 'webExcDel',         args: ['pin', 'kode', 'hari', 'tipe'], timeout: 60000 },
     rencanaBaru:    { fn: 'webRencanaBaru',    args: ['pin'],    timeout: 180000 },
     baruApply:      { fn: 'webBaruApply',      args: ['pin'],    timeout: 180000 }
   };
@@ -287,14 +327,29 @@
     return true;
   }
   function kembaliLock(msg) {
+    hapusSesi();
     $('lock').style.display = 'flex';
     $('lockErr').textContent = msg || '';
     $('pin').value = '';
     setTimeout(function () { $('pin').focus(); }, 100);
   }
 
-  // ---------- LAYER 1: login ----------
+  // ---------- LAYER 1: login + sesi tersimpan ----------
   $('pin').addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
+  var KUNCI_SESI = 'jp_asas_pin';
+
+  function simpanSesi(p) { try { sessionStorage.setItem(KUNCI_SESI, p); } catch (e) {} }
+  function hapusSesi() { try { sessionStorage.removeItem(KUNCI_SESI); } catch (e) {} }
+  function bacaSesi() { try { return sessionStorage.getItem(KUNCI_SESI) || ''; } catch (e) { return ''; } }
+
+  function masuk(p) {
+    PIN = p;
+    simpanSesi(p);
+    $('lock').style.display = 'none';
+    $('lockErr').textContent = '';
+    muatData();
+  }
+
   function login() {
     var p = $('pin').value.trim();
     if (!p) { $('lockErr').textContent = 'Masukkan PIN dahulu.'; return; }
@@ -302,15 +357,40 @@
     callApi('cekPin', { pin: p }, function (r) {
       if (!r.ok) {
         $('lockErr').textContent = r.msg || 'PIN salah.';
+        hapusSesi();
         var c = $('lockcard'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
         return;
       }
-      PIN = p;
-      $('lock').style.display = 'none';
-      muatData();
+      masuk(p);
     }, function (er) {
       $('lockErr').textContent = 'Gagal: ' + (er && er.message ? er.message : er);
     });
+  }
+
+  // Sesi tersimpan di sessionStorage: reload / pindah tab tetap masuk tanpa
+  // mengetik PIN lagi; sesi hilang otomatis saat tab ditutup.
+  (function cobaSesi() {
+    var simpan = bacaSesi();
+    if (!simpan) return;
+    $('lockErr').textContent = 'Melanjutkan sesi sebelumnya…';
+    callApi('cekPin', { pin: simpan }, function (r) {
+      if (r.ok) {
+        masuk(simpan);
+      } else {
+        hapusSesi();
+        $('lockErr').textContent = 'Sesi lama tidak berlaku — masukkan PIN.';
+      }
+    }, function () {
+      hapusSesi();
+      $('lockErr').textContent = '';
+    });
+  })();
+
+  /** Keluar: hapus sesi lalu kembali ke halaman PIN (reload). */
+  function keluar() {
+    if (!confirm('Keluar dari aplikasi? Sesi login akan dihapus.')) return;
+    hapusSesi();
+    location.reload();
   }
 
   // ---------- muat data ----------
@@ -524,7 +604,9 @@
     if (R.mode === 'baru') {
       var berat = (R.konflikSisa || []).filter(function (x) { return x.jenis !== 'RUANG TANPA PENGAWAS'; }).length;
       var excTxt = (R.exceptions || []).length
-        ? (R.exceptions || []).map(function (x) { return (x.nama || 'Kode ' + x.kode) + ' tidak mengawasi ' + x.hari; }).join('; ')
+        ? (R.exceptions || []).map(function (x) {
+            return (x.nama || 'Kode ' + x.kode) + ' ' + teksTipeExc(x.tipe) + ' ' + x.hari;
+          }).join('; ')
         : 'tidak ada';
       h += '<div class="statusline" style="margin-bottom:8px">🧠 <b>Saran jadwal baru</b> — mulai dari jadwal asli, diubah seperlunya sampai bebas bentrok. ' +
            'Aturan pengecualian aktif: <b>' + esc(excTxt) + '</b>. Bentrok tersisa setelah saran: <b>' + berat + '</b>' +
@@ -621,7 +703,11 @@
     });
   }
 
-  // ---------- aturan "tidak bisa hari" ----------
+  // ---------- aturan hari (tidak bisa / hanya bisa) ----------
+  function teksTipeExc(tipe) {
+    return String(tipe || 'TIDAK BISA').toUpperCase() === 'HANYA BISA' ? 'hanya bisa' : 'tidak mengawasi';
+  }
+
   function muatExceptions() {
     callApi('excGet', { pin: PIN }, function (r) {
       if (!cekOk(r)) return;
@@ -638,10 +724,12 @@
       return;
     }
     var h = '';
-    EXC.forEach(function (x, i) {
+    EXC.forEach(function (x) {
+      var tipe = String(x.tipe || 'TIDAK BISA').toUpperCase();
       h += '<span class="chip-exc">' + esc(x.nama || ('Kode ' + x.kode)) +
-           ' — tidak mengawasi <b>' + esc(x.hari) + '</b>' +
-           '<button title="Hapus aturan" onclick="excHapus(' + Number(x.kode) + ',\'' + esc(x.hari) + '\')">×</button></span>';
+           ' — ' + teksTipeExc(tipe) + ' <b>' + esc(x.hari) + '</b>' +
+           '<button title="Hapus aturan" onclick="excHapus(' + Number(x.kode) + ',\'' +
+           esc(x.hari) + '\',\'' + esc(tipe) + '\')">×</button></span>';
     });
     $('excList').innerHTML = h;
   }
@@ -649,9 +737,10 @@
   function excTambah() {
     var kode = Number($('excPilih').value || 0);
     var hari = $('excHari').value;
+    var tipe = $('excTipe').value;
     if (!kode) { $('stExc').textContent = 'Pilih pengawas dahulu.'; return; }
     $('stExc').textContent = '⏳ Menyimpan…';
-    callApi('excAdd', { pin: PIN, kode: kode, hari: hari }, function (r) {
+    callApi('excAdd', { pin: PIN, kode: kode, hari: hari, tipe: tipe }, function (r) {
       $('stExc').textContent = r.dup ? 'Aturan itu sudah ada.' : '✅ Aturan tersimpan di sheet KECUALI HARI.';
       if (!cekOk(r)) return;
       EXC = r.exceptions || [];
@@ -663,9 +752,9 @@
     });
   }
 
-  function excHapus(kode, hari) {
-    if (!confirm('Hapus aturan: kode ' + kode + ' tidak mengawasi ' + hari + '?')) return;
-    callApi('excDel', { pin: PIN, kode: kode, hari: hari }, function (r) {
+  function excHapus(kode, hari, tipe) {
+    if (!confirm('Hapus aturan: kode ' + kode + ' ' + teksTipeExc(tipe) + ' ' + hari + '?')) return;
+    callApi('excDel', { pin: PIN, kode: kode, hari: hari, tipe: tipe }, function (r) {
       if (!cekOk(r)) return;
       EXC = r.exceptions || [];
       renderExc();
