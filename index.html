@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asas Kelas - Data Peserta & Label Ruang</title>
+<style>
+  /* ============ RESET & BASE ============ */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    background: #f4f6f9;
+    color: #2c3e50;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  /* ============ HEADER ============ */
+  .header {
+    background: linear-gradient(135deg, #2F5496 0%, #4472C4 100%);
+    color: white;
+    padding: 20px 30px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-inner {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 15px;
+  }
+  .header h1 {
+    font-size: 22px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .header h1 .icon { font-size: 28px; }
+  .header .event-info {
+    font-size: 13px;
+    opacity: 0.95;
+    text-align: right;
+  }
+  .header .event-info strong { font-weight: 600; }
+
+  /* ============ NAV TABS ============ */
+  .nav-tabs {
+    background: white;
+    border-bottom: 2px solid #e1e8ed;
+    padding: 0 30px;
+    position: sticky;
+    top: 78px;
+    z-index: 99;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .nav-tabs-inner {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: flex;
+    gap: 5px;
+  }
+  .tab-btn {
+    background: none;
+    border: none;
+    padding: 14px 22px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #6c7a89;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+  }
+  .tab-btn:hover { background: #f8f9fa; color: #2c3e50; }
+  .tab-btn.active {
+    color: #2F5496;
+    border-bottom-color: #2F5496;
+    font-weight: 600;
+  }
+
+  /* ============ MAIN CONTAINER ============ */
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 25px 30px;
+  }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ============ TOOLBAR ============ */
+  .toolbar {
+    background: white;
+    padding: 16px 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .toolbar .search-box {
+    flex: 1;
+    min-width: 200px;
+    position: relative;
+  }
+  .toolbar .search-box input {
+    width: 100%;
+    padding: 9px 12px 9px 36px;
+    border: 1px solid #d1d8dd;
+    border-radius: 6px;
+    font-size: 14px;
+    transition: border-color 0.2s;
+  }
+  .toolbar .search-box input:focus {
+    outline: none;
+    border-color: #4472C4;
+    box-shadow: 0 0 0 3px rgba(68,114,196,0.1);
+  }
+  .toolbar .search-box::before {
+    content: "🔍";
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 14px;
+  }
+  .btn {
+    background: #4472C4;
+    color: white;
+    border: none;
+    padding: 9px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { background: #2F5496; }
+  .btn-secondary { background: #6c7a89; }
+  .btn-secondary:hover { background: #4a5764; }
+  .btn-success { background: #548235; }
+  .btn-success:hover { background: #3f6027; }
+  .btn-warning { background: #C55A11; }
+  .btn-warning:hover { background: #9c4408; }
+  .btn-sm { padding: 6px 11px; font-size: 12px; }
+
+  /* ============ TABLE ============ */
+  .table-wrap {
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  thead {
+    background: #4472C4;
+    color: white;
+  }
+  thead th {
+    padding: 12px 14px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  tbody td {
+    padding: 11px 14px;
+    border-bottom: 1px solid #eef1f4;
+    vertical-align: top;
+  }
+  tbody tr:hover { background: #f8faff; }
+  tbody tr:nth-child(even) { background: #fafbfc; }
+  tbody tr:nth-child(even):hover { background: #f4f7fc; }
+  .cell-ruang { font-weight: 600; color: #2F5496; }
+  .cell-bangunan { font-weight: 600; }
+  .cell-kelas-A { background: #E2EFDA !important; font-weight: 500; }
+  .cell-kelas-B { background: #FCE4D6 !important; font-weight: 500; }
+  .badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .badge-A { background: #548235; color: white; }
+  .badge-B { background: #C55A11; color: white; }
+  .actions { display: flex; gap: 5px; flex-wrap: wrap; }
+
+  /* ============ STAT CARDS ============ */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+  }
+  .stat-card {
+    background: white;
+    padding: 18px 20px;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    border-left: 4px solid #4472C4;
+  }
+  .stat-card .label {
+    font-size: 11px;
+    color: #6c7a89;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+  }
+  .stat-card .value {
+    font-size: 26px;
+    font-weight: 700;
+    color: #2c3e50;
+  }
+  .stat-card.success { border-left-color: #548235; }
+  .stat-card.warning { border-left-color: #C55A11; }
+  .stat-card.info { border-left-color: #2F5496; }
+
+  /* ============ LOADING ============ */
+  .loading {
+    text-align: center;
+    padding: 60px 20px;
+    color: #6c7a89;
+  }
+  .loading .spinner {
+    width: 50px;
+    height: 50px;
+    border: 4px solid #e1e8ed;
+    border-top-color: #4472C4;
+    border-radius: 50%;
+    margin: 0 auto 18px;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error-msg {
+    background: #fdecea;
+    color: #c62828;
+    padding: 14px 18px;
+    border-radius: 6px;
+    border-left: 4px solid #c62828;
+    margin-bottom: 18px;
+    font-size: 14px;
+  }
+
+  /* ============ PIKET TABLE ============ */
+  .piket-ruang-block {
+    background: white;
+    margin-bottom: 14px;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .piket-ruang-header {
+    background: #FFC000;
+    padding: 10px 16px;
+    font-weight: 600;
+    font-size: 14px;
+    color: #2c3e50;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .piket-ruang-header .bangunan-info {
+    font-size: 12px;
+    color: #6c7a89;
+    font-weight: 500;
+  }
+  .piket-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .piket-table th {
+    background: #4472C4;
+    color: white;
+    padding: 8px 10px;
+    text-align: center;
+    font-size: 11px;
+    text-transform: uppercase;
+  }
+  .piket-table th.kelas-a { background: #548235; }
+  .piket-table th.kelas-b { background: #C55A11; }
+  .piket-table td {
+    padding: 7px 10px;
+    border-bottom: 1px solid #d1d8dd;
+    text-align: center;
+    font-size: 12px;
+  }
+  .piket-table td.nama { text-align: left; }
+  .piket-table td.col-a { background: #f4f9f0; border-left: 1px solid #d1d8dd; }
+  .piket-table td.col-b { background: #fdf2eb; border-left: 1px solid #d1d8dd; }
+
+  /* ============ PRINT MODAL ============ */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 1000;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 30px 20px;
+    overflow-y: auto;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: white;
+    border-radius: 10px;
+    width: 100%;
+    max-width: 1100px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.25);
+    overflow: hidden;
+  }
+  .modal-header {
+    background: #4472C4;
+    color: white;
+    padding: 16px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-header h2 { font-size: 18px; font-weight: 600; }
+  .modal-close {
+    background: none;
+    border: none;
+    color: white;
+    font-size: 26px;
+    cursor: pointer;
+    line-height: 1;
+    padding: 0 5px;
+  }
+  .modal-body { padding: 22px; max-height: 75vh; overflow-y: auto; }
+  .modal-footer {
+    padding: 14px 22px;
+    background: #f8f9fa;
+    border-top: 1px solid #e1e8ed;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  /* ============ PRINT PREVIEW (F4 LANDSCAPE) ============ */
+  .print-preview-wrap {
+    background: #e1e8ed;
+    padding: 20px;
+    border-radius: 6px;
+    margin-bottom: 14px;
+  }
+  .print-controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+    align-items: center;
+  }
+  .print-controls label {
+    font-size: 13px;
+    font-weight: 500;
+    color: #2c3e50;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .print-controls select, .print-controls input[type="checkbox"] {
+    padding: 6px 10px;
+    border: 1px solid #d1d8dd;
+    border-radius: 4px;
+    font-size: 13px;
+  }
+
+  .label-grid {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(440px, 1fr));
+  }
+  .label-card {
+    background: white;
+    width: 100%;
+    aspect-ratio: 330 / 215;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    border-radius: 4px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.15s;
+    position: relative;
+  }
+  .label-card:hover { transform: scale(1.02); }
+  .label-card.selected {
+    box-shadow: 0 0 0 3px #4472C4, 0 2px 8px rgba(0,0,0,0.15);
+  }
+  .label-card .checkmark {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 26px;
+    height: 26px;
+    background: #4472C4;
+    border-radius: 50%;
+    color: white;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: bold;
+    z-index: 2;
+  }
+  .label-card.selected .checkmark { display: flex; }
+
+  /* ============ LABEL CONTENT (scaled preview) ============ */
+  /* The label uses mm-based sizes; in preview we scale via transform */
+  .label-content {
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 3%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    color: #000;
+    font-family: Arial, Helvetica, sans-serif;
+    position: relative;
+  }
+  .label-border {
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    border: 1.5px solid #000;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 4%;
+  }
+  .label-title {
+    font-weight: 900;
+    font-size: clamp(28px, 9%, 64px);
+    line-height: 1.05;
+    letter-spacing: 2px;
+    margin: 0;
+    color: #000;
+  }
+  .label-subtitle {
+    font-weight: 700;
+    font-size: clamp(10px, 2.5%, 18px);
+    letter-spacing: 1px;
+    margin: 14px 0 0 0;
+    color: #000;
+  }
+  .label-kelas {
+    font-weight: 700;
+    font-size: clamp(13px, 3.5%, 26px);
+    margin: 16px 0 0 0;
+    color: #000;
+  }
+  .label-kelas:first-of-type { margin-top: 22px; }
+
+  /* ============ CONFIG FORM ============ */
+  .config-form {
+    background: white;
+    padding: 22px;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    max-width: 700px;
+  }
+  .config-form .form-group {
+    margin-bottom: 16px;
+  }
+  .config-form label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #2c3e50;
+    margin-bottom: 5px;
+  }
+  .config-form input, .config-form select {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid #d1d8dd;
+    border-radius: 6px;
+    font-size: 14px;
+  }
+  .config-form input:focus, .config-form select:focus {
+    outline: none;
+    border-color: #4472C4;
+    box-shadow: 0 0 0 3px rgba(68,114,196,0.1);
+  }
+  .config-form .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .config-note {
+    background: #fff8e1;
+    border-left: 4px solid #ffc107;
+    padding: 12px 16px;
+    border-radius: 4px;
+    font-size: 13px;
+    color: #6c5b1c;
+    margin-bottom: 18px;
+  }
+
+  /* ============ PRINT STYLES (F4 LANDSCAPE) ============ */
+  @media print {
+    @page {
+      size: 330mm 215mm; /* F4 / Folio landscape */
+      margin: 0;
+    }
+    html, body {
+      margin: 0 !important;
+      padding: 0 !important;
+      background: white !important;
+    }
+    .header, .nav-tabs, .container, .modal-overlay,
+    .modal-header, .modal-footer, .print-controls,
+    .print-preview-wrap > *:not(.print-area) {
+      display: none !important;
+    }
+    .modal-overlay.active {
+      position: static !important;
+      background: white !important;
+      padding: 0 !important;
+      display: block !important;
+    }
+    .modal {
+      max-width: none !important;
+      width: auto !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+    }
+    .modal-body {
+      padding: 0 !important;
+      max-height: none !important;
+      overflow: visible !important;
+    }
+    .print-preview-wrap {
+      background: white !important;
+      padding: 0 !important;
+    }
+    .label-grid {
+      display: block !important;
+      gap: 0 !important;
+    }
+    .label-card {
+      width: 330mm !important;
+      height: 215mm !important;
+      aspect-ratio: auto !important;
+      page-break-after: always !important;
+      page-break-inside: avoid !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+      cursor: default !important;
+      margin: 0 !important;
+    }
+    .label-card:last-child { page-break-after: auto !important; }
+    .label-card.selected { box-shadow: none !important; }
+    .label-card .checkmark { display: none !important; }
+    .label-content { padding: 9mm !important; }
+    .label-border {
+      border-width: 0.4mm !important;
+      border-radius: 10mm !important;
+      padding: 4% !important;
+    }
+    .label-title {
+      font-size: 42mm !important;
+      letter-spacing: 1.5mm !important;
+    }
+    .label-subtitle {
+      font-size: 7mm !important;
+      letter-spacing: 1mm !important;
+      margin-top: 6mm !important;
+    }
+    .label-kelas {
+      font-size: 10.5mm !important;
+      margin-top: 10mm !important;
+    }
+    .label-kelas:first-of-type { margin-top: 14mm !important; }
+  }
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width: 768px) {
+    .header { padding: 15px 18px; }
+    .header-inner { flex-direction: column; align-items: flex-start; }
+    .header .event-info { text-align: left; }
+    .nav-tabs { padding: 0 18px; top: 110px; }
+    .nav-tabs-inner { overflow-x: auto; }
+    .tab-btn { white-space: nowrap; padding: 12px 16px; }
+    .container { padding: 18px; }
+    .toolbar { padding: 12px; }
+    .toolbar .search-box { min-width: 100%; }
+    table { font-size: 12px; }
+    thead th, tbody td { padding: 8px 10px; }
+    .stat-grid { grid-template-columns: 1fr 1fr; }
+    .config-form .form-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ HEADER ============ -->
+<div class="header">
+  <div class="header-inner">
+    <h1><span class="icon">🎓</span> Asas Kelas - Data Peserta</h1>
+    <div class="event-info" id="eventInfo">
+      <strong id="evNamaSekolah">SMP Negeri 1 Moga</strong><br>
+      <span id="evEventName">Asas Kelas</span> · T.P. <span id="evTahun">2026/2027</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============ NAV TABS ============ -->
+<div class="nav-tabs">
+  <div class="nav-tabs-inner">
+    <button class="tab-btn active" data-tab="label">🏷️ Label Kaca</button>
+    <button class="tab-btn" data-tab="piket">📋 Daftar Piket</button>
+    <button class="tab-btn" data-tab="config">⚙️ Konfigurasi</button>
+  </div>
+</div>
+
+<!-- ============ MAIN CONTAINER ============ -->
+<div class="container">
+
+  <!-- ERROR MESSAGE (universal) -->
+  <div id="errorMsg" class="error-msg" style="display:none;"></div>
+
+  <!-- ============ TAB: LABEL KACA ============ -->
+  <div id="tab-label" class="tab-content active">
+    <div class="stat-grid">
+      <div class="stat-card info">
+        <div class="label">Total Ruang</div>
+        <div class="value" id="statTotalRuang">-</div>
+      </div>
+      <div class="stat-card success">
+        <div class="label">Total Peserta Kelas A</div>
+        <div class="value" id="statTotalA">-</div>
+      </div>
+      <div class="stat-card warning">
+        <div class="label">Total Peserta Kelas B</div>
+        <div class="value" id="statTotalB">-</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="search-box">
+        <input type="text" id="searchLabel" placeholder="Cari ruang / kelas / nomor peserta...">
+      </div>
+      <button class="btn btn-success" onclick="openPrintModal()">
+        🖨️ Cetak Label (F4)
+      </button>
+      <button class="btn btn-secondary" onclick="loadDataLabel()">
+        🔄 Refresh
+      </button>
+    </div>
+
+    <div class="table-wrap">
+      <table id="tableLabel">
+        <thead>
+          <tr>
+            <th style="width:80px;">No</th>
+            <th>Keterangan Nama Ruang</th>
+            <th>Nama Ruang Kelasnya</th>
+            <th>Kelas A</th>
+            <th>Rentang Nomor Peserta Kelas A</th>
+            <th>Kelas B</th>
+            <th>Rentang Nomor Peserta Kelas B</th>
+            <th style="width:90px;">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyLabel">
+          <tr><td colspan="8" style="text-align:center;padding:40px;color:#6c7a89;">Memuat data...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ============ TAB: DAFTAR PIKET ============ -->
+  <div id="tab-piket" class="tab-content">
+    <div class="toolbar">
+      <div class="search-box">
+        <input type="text" id="searchPiket" placeholder="Cari ruang / kelas / nama peserta...">
+      </div>
+      <button class="btn btn-secondary" onclick="loadDataPeserta()">
+        🔄 Refresh
+      </button>
+    </div>
+    <div id="piketContainer">
+      <div class="loading">
+        <div class="spinner"></div>
+        Klik Refresh untuk memuat data peserta...
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ TAB: KONFIGURASI ============ -->
+  <div id="tab-config" class="tab-content">
+    <div class="config-form">
+      <h2 style="margin-bottom:14px;color:#2F5496;">⚙️ Konfigurasi Label</h2>
+      <div class="config-note">
+        💡 Pengaturan ini disimpan di browser (localStorage) dan dipakai untuk mencetak label ruang.
+      </div>
+
+      <div class="form-group">
+        <label>Judul Utama Label</label>
+        <input type="text" id="cfgTitle" value="RUANG UJIAN ASAS" placeholder="Contoh: RUANG UJIAN ASAS">
+      </div>
+
+      <div class="form-group">
+        <label>Subjudul (Tahun Pelajaran)</label>
+        <input type="text" id="cfgSubtitle" value="2026/2027" placeholder="Contoh: 2026/2027">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Format Penomoran Ruang</label>
+          <select id="cfgRuangFormat">
+            <option value="RUANG {no} ({kode})">RUANG 4 (R4)</option>
+            <option value="RUANG {no}">RUANG 4</option>
+            <option value="{kode}">R4</option>
+            <option value="RUANG {kode}">RUANG R4</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Layout Kelas</label>
+          <select id="cfgLayout">
+            <option value="AB">Dua Kelas (A & B) - sejajar</option>
+            <option value="A">Hanya Kelas A</option>
+            <option value="B">Hanya Kelas B</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Label Kolom A</label>
+        <input type="text" id="cfgLabelA" value="Kelas" placeholder="Contoh: Kelas">
+      </div>
+
+      <div class="form-group">
+        <label>Label Kolom B</label>
+        <input type="text" id="cfgLabelB" value="Kelas" placeholder="Contoh: Kelas">
+      </div>
+
+      <hr style="margin:22px 0;border:none;border-top:1px solid #e1e8ed;">
+
+      <h3 style="margin-bottom:10px;color:#2F5496;font-size:16px;">🔗 Koneksi Web App</h3>
+      <div class="config-note">
+        💡 URL Web App dipakai saat index.html di-host di tempat lain (GitHub Pages, Netlify, dll).
+        Jika di-deploy via Apps Script (mode Web App), pengaturan ini tidak dipakai.
+      </div>
+
+      <div class="form-group">
+        <label>Web App URL (Google Apps Script)</label>
+        <input type="text" id="cfgWebAppUrl" placeholder="https://script.google.com/macros/s/XXXX/exec">
+      </div>
+
+      <div class="form-group">
+        <label>Spreadsheet ID (sumber data)</label>
+        <input type="text" id="cfgSpreadsheetId" readonly style="background:#f4f6f9;cursor:not-allowed;">
+      </div>
+
+      <div style="margin-top:20px;display:flex;gap:10px;">
+        <button class="btn btn-success" onclick="saveConfig()">💾 Simpan Konfigurasi</button>
+        <button class="btn btn-secondary" onclick="resetConfig()">↩️ Reset Default</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ============ PRINT MODAL ============ -->
+<div id="printModal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>🖨️ Cetak Label Ruang - F4 Landscape</h2>
+      <button class="modal-close" onclick="closePrintModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="print-controls">
+        <label>
+          <input type="checkbox" id="chkSelectAll" onchange="toggleSelectAll()">
+          Pilih Semua
+        </label>
+        <label>
+          Ruang:
+          <select id="filterRuang" onchange="applyPrintFilter()">
+            <option value="">-- Semua Ruang --</option>
+          </select>
+        </label>
+        <button class="btn btn-sm btn-success" onclick="printSelected()">🖨️ Print Sekarang</button>
+        <span style="font-size:12px;color:#6c7a89;margin-left:auto;">
+          Klik kartu untuk pilih/batalkan. Ukuran: F4 / Folio (330mm × 215mm) Landscape.
+        </span>
+      </div>
+
+      <div class="print-preview-wrap">
+        <div class="label-grid" id="labelGrid">
+          <!-- Label cards di-render via JS -->
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <span style="font-size:13px;color:#6c7a89;">
+        <strong id="selectedCount">0</strong> ruang dipilih untuk dicetak
+      </span>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-secondary btn-sm" onclick="closePrintModal()">Tutup</button>
+        <button class="btn btn-success btn-sm" onclick="printSelected()">🖨️ Print Sekarang</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+ *  Asas Kelas - Data Peserta & Label Ruang
+ *  Web App Google Apps Script
+ * ============================================================ */
+
+// ===== STATE GLOBAL =====
+// URL Web App Google Apps Script (hardcode default)
+// Didapat dari: Deploy → Manage deployments → Web app URL
+var WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyT-9BGVFnFwrls8_55OyadACEbK_lh6Su9KmHQ6aUKcLFkXsVnSUOA_RCDvHKFq4Qfeg/exec';
+
+// ID Spreadsheet sumber data (untuk info/display)
+var SPREADSHEET_ID = '1fqs6Fx7eX2yYndT10zPusjGMebyOqbnHZeLzfmzJuxQ';
+
+var state = {
+  dataLabel: null,     // data dari apiGetDataLabel
+  dataPeserta: null,   // data dari apiGetDataPeserta
+  eventInfo: null,
+  config: loadConfig(),
+  selectedRuang: new Set()  // ruang yang dipilih untuk print
+};
+
+// ===== DETEKSI MODE: Web App (google.script.run) vs Standalone (fetch) =====
+// Mode Web App: saat index.html di-serve oleh Apps Script (doGet)
+// Mode Standalone: saat index.html di-host di tempat lain (GitHub Pages, Netlify, dll)
+var isWebAppMode = (typeof google !== 'undefined' && google.script && google.script.run);
+
+// ===== FUNGSI: PANGGIL API (auto detect mode) =====
+function callApi(apiName, callback) {
+  if (isWebAppMode) {
+    // Mode Web App: pakai google.script.run (aman, tidak perlu CORS)
+    google.script.run
+      .withSuccessHandler(function(result) { callback(null, result); })
+      .withFailureHandler(function(err) { callback(err); })
+      [apiName]();
+  } else {
+    // Mode Standalone: pakai fetch ke URL Web App
+    // URL diambil dari localStorage (jika user override) atau default WEB_APP_URL
+    var webAppUrl = localStorage.getItem('webAppUrl') || WEB_APP_URL;
+    if (!webAppUrl) {
+      callback(new Error('URL Web App belum diatur. Buka tab Konfigurasi untuk set URL.'));
+      return;
+    }
+    fetch(webAppUrl + '?action=' + apiName, { method: 'GET' })
+      .then(function(r) { return r.json(); })
+      .then(function(data) { callback(null, data); })
+      .catch(function(err) { callback(err); });
+  }
+}
+
+// ===== FUNGSI: LOAD CONFIG DARI LOCALSTORAGE =====
+function loadConfig() {
+  var defaults = {
+    title: 'RUANG UJIAN ASAS',
+    subtitle: '2026/2027',
+    ruangFormat: 'RUANG {no} ({kode})',
+    layout: 'AB',
+    labelA: 'Kelas',
+    labelB: 'Kelas',
+    webAppUrl: WEB_APP_URL,    // default dari hardcode
+    spreadsheetId: SPREADSHEET_ID
+  };
+  try {
+    var saved = JSON.parse(localStorage.getItem('labelConfig') || '{}');
+    return Object.assign(defaults, saved);
+  } catch (e) {
+    return defaults;
+  }
+}
+
+function saveConfig() {
+  var cfg = {
+    title: document.getElementById('cfgTitle').value,
+    subtitle: document.getElementById('cfgSubtitle').value,
+    ruangFormat: document.getElementById('cfgRuangFormat').value,
+    layout: document.getElementById('cfgLayout').value,
+    labelA: document.getElementById('cfgLabelA').value,
+    labelB: document.getElementById('cfgLabelB').value,
+    webAppUrl: document.getElementById('cfgWebAppUrl').value || WEB_APP_URL,
+    spreadsheetId: SPREADSHEET_ID
+  };
+  localStorage.setItem('labelConfig', JSON.stringify(cfg));
+  localStorage.setItem('webAppUrl', cfg.webAppUrl);  // backup compatible
+  state.config = cfg;
+  alert('✅ Konfigurasi disimpan!');
+}
+
+function resetConfig() {
+  if (!confirm('Reset konfigurasi ke default?')) return;
+  localStorage.removeItem('labelConfig');
+  localStorage.removeItem('webAppUrl');
+  state.config = loadConfig();
+  fillConfigForm();
+  alert('✅ Konfigurasi direset ke default.');
+}
+
+function fillConfigForm() {
+  var c = state.config;
+  document.getElementById('cfgTitle').value = c.title;
+  document.getElementById('cfgSubtitle').value = c.subtitle;
+  document.getElementById('cfgRuangFormat').value = c.ruangFormat;
+  document.getElementById('cfgLayout').value = c.layout;
+  document.getElementById('cfgLabelA').value = c.labelA;
+  document.getElementById('cfgLabelB').value = c.labelB;
+  document.getElementById('cfgWebAppUrl').value = c.webAppUrl || WEB_APP_URL;
+  document.getElementById('cfgSpreadsheetId').value = SPREADSHEET_ID;
+}
+
+// ===== FUNGSI: TAMPILKAN ERROR =====
+function showError(msg) {
+  var el = document.getElementById('errorMsg');
+  el.textContent = '❌ ' + msg;
+  el.style.display = 'block';
+  setTimeout(function() { el.style.display = 'none'; }, 10000);
+}
+function hideError() {
+  document.getElementById('errorMsg').style.display = 'none';
+}
+
+// ===== FUNGSI: LOAD DATA LABEL =====
+function loadDataLabel() {
+  document.getElementById('tbodyLabel').innerHTML =
+    '<tr><td colspan="8" style="text-align:center;padding:40px;color:#6c7a89;">Memuat data...</td></tr>';
+
+  callApi('apiGetDataLabel', function(err, result) {
+    if (err) {
+      showError(err.message || String(err));
+      document.getElementById('tbodyLabel').innerHTML =
+        '<tr><td colspan="8" style="text-align:center;padding:40px;color:#c62828;">Gagal memuat: ' +
+        (err.message || err) + '</td></tr>';
+      return;
+    }
+    if (!result.success) {
+      showError(result.error);
+      return;
+    }
+    state.dataLabel = result.ruangList;
+    state.eventInfo = result.eventInfo;
+    updateEventInfo();
+    renderTableLabel(result.ruangList);
+    updateStats(result.ruangList);
+    hideError();
+  });
+}
+
+// ===== FUNGSI: RENDER TABEL LABEL =====
+function renderTableLabel(ruangList) {
+  var tbody = document.getElementById('tbodyLabel');
+  if (!ruangList || ruangList.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:40px;color:#6c7a89;">Tidak ada data</td></tr>';
+    return;
+  }
+  var html = '';
+  ruangList.forEach(function(r, idx) {
+    html += '<tr>' +
+      '<td style="text-align:center;">' + (idx + 1) + '</td>' +
+      '<td class="cell-ruang">' + escapeHtml(r.ruang) + '</td>' +
+      '<td class="cell-bangunan">' + escapeHtml(r.bangunan) + '</td>' +
+      '<td class="cell-kelas-A"><span class="badge badge-A">A</span> ' + escapeHtml(r.kelasA || '-') + '</td>' +
+      '<td class="cell-kelas-A">' + escapeHtml(r.rentangA || '-') + ' <span style="color:#6c7a89;font-size:11px;">(' + (r.jumlahA || 0) + ' peserta)</span></td>' +
+      '<td class="cell-kelas-B"><span class="badge badge-B">B</span> ' + escapeHtml(r.kelasB || '-') + '</td>' +
+      '<td class="cell-kelas-B">' + escapeHtml(r.rentangB || '-') + ' <span style="color:#6c7a89;font-size:11px;">(' + (r.jumlahB || 0) + ' peserta)</span></td>' +
+      '<td><div class="actions">' +
+        '<button class="btn btn-sm btn-success" onclick="printSingle(\'' + escapeAttr(r.ruang) + '\')">🖨️</button>' +
+      '</div></td>' +
+      '</tr>';
+  });
+  tbody.innerHTML = html;
+}
+
+// ===== FUNGSI: UPDATE STAT CARDS =====
+function updateStats(ruangList) {
+  document.getElementById('statTotalRuang').textContent = ruangList.length;
+  var totalA = ruangList.reduce(function(s, r) { return s + (parseInt(r.jumlahA) || 0); }, 0);
+  var totalB = ruangList.reduce(function(s, r) { return s + (parseInt(r.jumlahB) || 0); }, 0);
+  document.getElementById('statTotalA').textContent = totalA;
+  document.getElementById('statTotalB').textContent = totalB;
+}
+
+// ===== FUNGSI: UPDATE EVENT INFO HEADER =====
+function updateEventInfo() {
+  if (!state.eventInfo) return;
+  document.getElementById('evNamaSekolah').textContent = state.eventInfo.namaSekolah || 'SMP Negeri 1 Moga';
+  document.getElementById('evEventName').textContent = state.eventInfo.eventName || 'Asas Kelas';
+  document.getElementById('evTahun').textContent = state.eventInfo.tahunPelajaran || '2026/2027';
+}
+
+// ===== FUNGSI: LOAD DATA PESERTA (untuk daftar piket) =====
+function loadDataPeserta() {
+  document.getElementById('piketContainer').innerHTML =
+    '<div class="loading"><div class="spinner"></div>Memuat data peserta...</div>';
+
+  callApi('apiGetDataPeserta', function(err, result) {
+    if (err) {
+      showError(err.message || String(err));
+      document.getElementById('piketContainer').innerHTML =
+        '<div class="error-msg">Gagal memuat: ' + (err.message || err) + '</div>';
+      return;
+    }
+    if (!result.success) {
+      showError(result.error);
+      return;
+    }
+    state.dataPeserta = result.ruangList;
+    state.eventInfo = result.eventInfo;
+    updateEventInfo();
+    renderPiket(result.ruangList);
+    hideError();
+  });
+}
+
+// ===== FUNGSI: RENDER PIKET =====
+function renderPiket(ruangList) {
+  var container = document.getElementById('piketContainer');
+  if (!ruangList || ruangList.length === 0) {
+    container.innerHTML = '<div class="error-msg">Tidak ada data</div>';
+    return;
+  }
+
+  // Jadwal piket (siklus 16 baris per ruang)
+  var jadwal = [
+    { hari: 'Sabtu',  tanggal: '5 Desember 2026',  jumlah: 2 },
+    { hari: 'Senin',  tanggal: '7 Desember 2026',  jumlah: 3 },
+    { hari: 'Selasa', tanggal: '8 Desember 2026',  jumlah: 3 },
+    { hari: 'Rabu',   tanggal: '9 Desember 2026',  jumlah: 3 },
+    { hari: 'Kamis',  tanggal: '10 Desember 2026', jumlah: 3 },
+    { hari: "Jum'at", tanggal: '11 Desember 2026', jumlah: 2 }
+  ];
+  var jadwalFlat = [];
+  jadwal.forEach(function(j) {
+    for (var k = 0; k < j.jumlah; k++) jadwalFlat.push({ hari: j.hari, tanggal: j.tanggal });
+  });
+
+  var html = '';
+  ruangList.forEach(function(r, idx) {
+    var maxLen = Math.max(r.listA.length, r.listB.length, 1);
+    html += '<div class="piket-ruang-block" data-ruang="' + escapeAttr(r.ruang) + '" data-bangunan="' + escapeAttr(r.bangunan) + '">';
+    html += '<div class="piket-ruang-header">';
+    html += '<strong>RUANG ' + escapeHtml(r.ruang) + '</strong>';
+    html += '<span class="bangunan-info">Bangunan: ' + escapeHtml(r.bangunan) + '</span>';
+    html += '<span class="bangunan-info">Kelas A: ' + escapeHtml(r.kelasA) + ' (' + r.listA.length + ' siswa)</span>';
+    html += '<span class="bangunan-info">Kelas B: ' + escapeHtml(r.kelasB || '-') + ' (' + r.listB.length + ' siswa)</span>';
+    html += '</div>';
+    html += '<table class="piket-table"><thead><tr>';
+    html += '<th style="width:40px;">No</th>';
+    html += '<th style="width:60px;">Hari</th>';
+    html += '<th style="width:120px;">Tanggal</th>';
+    html += '<th class="kelas-a">No. Peserta A</th>';
+    html += '<th class="kelas-a">Nama Peserta Kelas A (' + escapeHtml(r.kelasA) + ')</th>';
+    html += '<th class="kelas-b">No. Peserta B</th>';
+    html += '<th class="kelas-b">Nama Peserta Kelas B (' + escapeHtml(r.kelasB || '-') + ')</th>';
+    html += '</tr></thead><tbody>';
+    for (var i = 0; i < maxLen; i++) {
+      var a = r.listA[i] || { noPes: '', nama: '' };
+      var b = r.listB[i] || { noPes: '', nama: '' };
+      var jd = jadwalFlat[i] || { hari: '', tanggal: '' };
+      html += '<tr>';
+      html += '<td>' + (i + 1) + '</td>';
+      html += '<td>' + escapeHtml(jd.hari) + '</td>';
+      html += '<td>' + escapeHtml(jd.tanggal) + '</td>';
+      html += '<td class="col-a">' + escapeHtml(a.noPes) + '</td>';
+      html += '<td class="col-a nama">' + escapeHtml(a.nama) + '</td>';
+      html += '<td class="col-b">' + escapeHtml(b.noPes) + '</td>';
+      html += '<td class="col-b nama">' + escapeHtml(b.nama) + '</td>';
+      html += '</tr>';
+    }
+    html += '</tbody></table></div>';
+  });
+  container.innerHTML = html;
+}
+
+// ===== FUNGSI: PRINT MODAL =====
+function openPrintModal() {
+  if (!state.dataLabel || state.dataLabel.length === 0) {
+    alert('Data belum dimuat. Klik Refresh dulu.');
+    return;
+  }
+  state.selectedRuang = new Set();
+  // Populate filter ruang
+  var filterSel = document.getElementById('filterRuang');
+  filterSel.innerHTML = '<option value="">-- Semua Ruang --</option>';
+  state.dataLabel.forEach(function(r) {
+    filterSel.innerHTML += '<option value="' + escapeAttr(r.ruang) + '">' +
+      escapeHtml(r.ruang) + ' - ' + escapeHtml(r.bangunan) + '</option>';
+  });
+  document.getElementById('chkSelectAll').checked = false;
+  renderLabelGrid();
+  updateSelectedCount();
+  document.getElementById('printModal').classList.add('active');
+}
+
+function closePrintModal() {
+  document.getElementById('printModal').classList.remove('active');
+}
+
+function applyPrintFilter() {
+  var filter = document.getElementById('filterRuang').value;
+  // Auto-select ruang yang difilter
+  if (filter) {
+    state.selectedRuang = new Set([filter]);
+  } else {
+    state.selectedRuang = new Set();
+  }
+  document.getElementById('chkSelectAll').checked = false;
+  renderLabelGrid();
+  updateSelectedCount();
+}
+
+function toggleSelectAll() {
+  var chk = document.getElementById('chkSelectAll').checked;
+  var filter = document.getElementById('filterRuang').value;
+  state.selectedRuang = new Set();
+  if (chk) {
+    state.dataLabel.forEach(function(r) {
+      if (!filter || r.ruang === filter) {
+        state.selectedRuang.add(r.ruang);
+      }
+    });
+  }
+  renderLabelGrid();
+  updateSelectedCount();
+}
+
+function toggleRuangSelection(ruang) {
+  if (state.selectedRuang.has(ruang)) {
+    state.selectedRuang.delete(ruang);
+  } else {
+    state.selectedRuang.add(ruang);
+  }
+  renderLabelGrid();
+  updateSelectedCount();
+}
+
+function updateSelectedCount() {
+  document.getElementById('selectedCount').textContent = state.selectedRuang.size;
+}
+
+// ===== FUNGSI: RENDER LABEL GRID (preview) =====
+function renderLabelGrid() {
+  var grid = document.getElementById('labelGrid');
+  var filter = document.getElementById('filterRuang').value;
+  var html = '';
+
+  state.dataLabel.forEach(function(r) {
+    if (filter && r.ruang !== filter) return;
+    var isSelected = state.selectedRuang.has(r.ruang);
+
+    // Format judul ruang
+    var ruangNo = r.ruang.replace(/\D/g, ''); // angka saja, mis. "R4" -> "4"
+    var judul = state.config.ruangFormat
+      .replace('{no}', ruangNo)
+      .replace('{kode}', r.ruang);
+
+    // Tentukan kelas yang ditampilkan
+    var kelasLines = '';
+    if (state.config.layout === 'A' || state.config.layout === 'AB') {
+      if (r.rentangA) {
+        kelasLines += '<p class="label-kelas">' + escapeHtml(state.config.labelA) + ' ' +
+          escapeHtml(r.kelasA) + ' : ' + escapeHtml(r.rentangA) + '</p>';
+      }
+    }
+    if (state.config.layout === 'B' || state.config.layout === 'AB') {
+      if (r.rentangB) {
+        kelasLines += '<p class="label-kelas">' + escapeHtml(state.config.labelB) + ' ' +
+          escapeHtml(r.kelasB) + ' : ' + escapeHtml(r.rentangB) + '</p>';
+      }
+    }
+
+    html += '<div class="label-card' + (isSelected ? ' selected' : '') + '" ' +
+      'data-ruang="' + escapeAttr(r.ruang) + '" onclick="toggleRuangSelection(\'' + escapeAttr(r.ruang) + '\')">';
+    html += '<div class="checkmark">✓</div>';
+    html += '<div class="label-content">';
+    html += '<div class="label-border">';
+    html += '<h1 class="label-title">' + escapeHtml(judul) + '</h1>';
+    html += '<p class="label-subtitle">' + escapeHtml(state.config.title) + ' &middot; ' +
+      escapeHtml(state.config.subtitle) + '</p>';
+    html += kelasLines;
+    html += '</div></div></div>';
+  });
+
+  grid.innerHTML = html || '<p style="text-align:center;padding:40px;color:#6c7a89;">Tidak ada ruang untuk ditampilkan</p>';
+}
+
+// ===== FUNGSI: PRINT SINGLE RUANG =====
+function printSingle(ruang) {
+  openPrintModal();
+  state.selectedRuang = new Set([ruang]);
+  document.getElementById('filterRuang').value = ruang;
+  renderLabelGrid();
+  updateSelectedCount();
+  // Langsung print
+  setTimeout(function() { printSelected(); }, 300);
+}
+
+// ===== FUNGSI: PRINT SELECTED =====
+function printSelected() {
+  if (state.selectedRuang.size === 0) {
+    alert('Pilih minimal satu ruang untuk dicetak.');
+    return;
+  }
+  // Sembunyikan label card yang tidak dipilih sebelum print
+  var cards = document.querySelectorAll('.label-card');
+  cards.forEach(function(card) {
+    var ruang = card.getAttribute('data-ruang');
+    card.style.display = state.selectedRuang.has(ruang) ? '' : 'none';
+  });
+
+  // Trigger print
+  window.print();
+
+  // Setelah print, kembalikan display
+  setTimeout(function() {
+    cards.forEach(function(card) { card.style.display = ''; });
+  }, 500);
+}
+
+// ===== FUNGSI: SEARCH FILTER =====
+function setupSearch() {
+  // Search untuk tab Label
+  document.getElementById('searchLabel').addEventListener('input', function(e) {
+    var q = e.target.value.toLowerCase().trim();
+    if (!state.dataLabel) return;
+    var filtered = state.dataLabel.filter(function(r) {
+      return !q ||
+        String(r.ruang).toLowerCase().indexOf(q) !== -1 ||
+        String(r.bangunan).toLowerCase().indexOf(q) !== -1 ||
+        String(r.kelasA).toLowerCase().indexOf(q) !== -1 ||
+        String(r.kelasB).toLowerCase().indexOf(q) !== -1 ||
+        String(r.rentangA).toLowerCase().indexOf(q) !== -1 ||
+        String(r.rentangB).toLowerCase().indexOf(q) !== -1;
+    });
+    renderTableLabel(filtered);
+  });
+
+  // Search untuk tab Piket
+  document.getElementById('searchPiket').addEventListener('input', function(e) {
+    var q = e.target.value.toLowerCase().trim();
+    var blocks = document.querySelectorAll('.piket-ruang-block');
+    blocks.forEach(function(block) {
+      if (!q) {
+        block.style.display = '';
+        return;
+      }
+      var text = block.textContent.toLowerCase();
+      block.style.display = text.indexOf(q) !== -1 ? '' : 'none';
+    });
+  });
+}
+
+// ===== FUNGSI: TAB SWITCHING =====
+function setupTabs() {
+  document.querySelectorAll('.tab-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var tab = btn.getAttribute('data-tab');
+      document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+      document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
+      btn.classList.add('active');
+      document.getElementById('tab-' + tab).classList.add('active');
+
+      // Auto-load data saat tab dibuka
+      if (tab === 'label' && !state.dataLabel) loadDataLabel();
+      if (tab === 'piket' && !state.dataPeserta) loadDataPeserta();
+    });
+  });
+}
+
+// ===== UTILITY: ESCAPE HTML =====
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+function escapeAttr(str) {
+  if (str === null || str === undefined) return '';
+  return String(str).replace(/'/g, "\\'").replace(/"/g, '&quot;');
+}
+
+// ===== INIT =====
+document.addEventListener('DOMContentLoaded', function() {
+  setupTabs();
+  setupSearch();
+  fillConfigForm();
+  loadDataLabel(); // auto-load tab pertama
+});
+</script>
+
+</body>
+</html>
