@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base target="_top">
+  <title>Jadwal Pengawas ASAS — SMP Negeri 1 Moga</title>
+  <style>
+    :root {
+      --primary: #1B2A4A; --dark: #1A1A1A; --muted: #6b7280; --line: #e5e7eb;
+      --bg: #f4f6fb; --card: #ffffff; --ok: #1B7D46; --lime: #B8F23F;
+      --lime-tua: #1E7B0F;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--dark);
+           font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-size: 15px; line-height: 1.5; }
+    .wrap { max-width: 1150px; margin: 0 auto; padding: 16px; }
+
+    /* ---------- LAYER 1 : PIN ---------- */
+    #lock { position: fixed; inset: 0; z-index: 99; background: linear-gradient(150deg, #1B2A4A, #33507e 60%, #4a6a2f);
+            display: flex; align-items: center; justify-content: center; padding: 18px; }
+    .lockcard { background: var(--card); border-radius: 16px; padding: 28px 24px; max-width: 380px; width: 100%;
+                box-shadow: 0 18px 50px rgba(0,0,0,.35); text-align: center; }
+    .lockcard h1 { font-size: 1.1rem; margin: 0 0 2px; color: var(--primary); }
+    .lockcard .sub { font-size: .8rem; color: var(--muted); margin-bottom: 18px; }
+    .lockcard input { width: 100%; font-size: 1.5rem; letter-spacing: .4em; text-align: center; padding: 10px;
+                      border: 2px solid #cbd2e0; border-radius: 10px; margin-bottom: 12px; }
+    .lockcard input:focus { outline: none; border-color: var(--ok); }
+    .lockcard button { width: 100%; padding: 12px; font-size: 1rem; }
+    #lockErr { color: #b3261e; font-size: .82rem; min-height: 18px; margin-top: 10px; }
+    .lockcard .hint { font-size: .72rem; color: var(--muted); margin-top: 14px; }
+    .shake { animation: shake .35s; }
+    @keyframes shake { 25% { transform: translateX(-6px);} 50% { transform: translateX(6px);} 75% { transform: translateX(-4px);} }
+
+    header.top { background: linear-gradient(135deg, var(--primary), #33507e); color: #fff;
+                 border-radius: 14px; padding: 20px clamp(14px, 4vw, 28px); }
+    header.top h2 { margin: 0 0 4px; font-size: clamp(1.1rem, 3.5vw, 1.55rem); }
+    header.top .sub { opacity: .85; font-size: clamp(.78rem, 2.5vw, .95rem); }
+    .urlbox { margin-top: 12px; background: rgba(255,255,255,.14); border: 1px dashed rgba(255,255,255,.5);
+              border-radius: 10px; padding: 10px 12px; font-size: .8rem; word-break: break-all; cursor: pointer; }
+    .urlbox b { color: #ffe082; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 16px 0; }
+    .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+    .stat .n { font-size: 1.35rem; font-weight: 700; color: var(--primary); }
+    .stat .l { font-size: .76rem; color: var(--muted); }
+    .stat .n.merah { color: #b3261e; }
+    section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+    h3 { margin: 0 0 4px; font-size: 1.02rem; color: var(--primary); }
+    p.hint { margin: 0 0 14px; color: var(--muted); font-size: .82rem; }
+    .scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+    table.mx { border-collapse: collapse; width: 100%; min-width: 1000px; font-size: 12px; background: #fff; }
+    table.mx th, table.mx td { border: 1px solid #cfd5e0; padding: 4px 6px; text-align: center; white-space: nowrap; }
+    table.mx th { background: #eef1f7; font-weight: 700; }
+    table.mx td.kiri { text-align: left; }
+    td.sorot { background: var(--lime) !important; font-weight: 800; }
+    .cad-tua { color: var(--lime-tua); font-weight: 800; }
+    .legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 6px 12px; margin-top: 14px; }
+    .chip { display: flex; align-items: center; gap: 8px; font-size: .82rem; border-radius: 6px; padding: 2px 6px; }
+    .chip.sorot { background: var(--lime); font-weight: 700; }
+    .chip .sw { min-width: 30px; height: 22px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .72rem; }
+    .rowctrl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+    select#pilih { padding: 9px 12px; border-radius: 9px; border: 1px solid #cbd2e0; font-size: .9rem; min-width: min(340px, 100%); }
+    button { border: 0; border-radius: 9px; padding: 10px 16px; font-size: .88rem; font-weight: 600; cursor: pointer;
+             background: var(--primary); color: #fff; transition: .15s; }
+    button:hover { filter: brightness(1.12); }
+    button:disabled { opacity: .55; cursor: wait; }
+    button.hijau { background: var(--ok); }
+    button.abu { background: #5b6472; }
+    .statusline { font-size: .84rem; color: var(--muted); }
+    a.tautan { color: #1558d6; word-break: break-all; }
+    .hasil { margin-top: 12px; font-size: .88rem; display: grid; gap: 6px; }
+    .box-err { background: #fdecec; border: 1px solid #f5b5b5; color: #a33; border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; display: none; }
+    .banner-konflik { background: #fff4e5; border: 1px solid #f0c088; color: #8a5a00; border-radius: 10px;
+                      padding: 10px 14px; margin-bottom: 12px; font-size: .88rem; }
+    table.ganda { border-collapse: collapse; width: 100%; font-size: .85rem; }
+    table.ganda th, table.ganda td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+    table.ganda th { background: #eef1f7; }
+    .badge { display: inline-block; border-radius: 6px; padding: 1px 8px; font-size: .72rem; font-weight: 700; }
+    .badge.merah { background: #fdecec; color: #b3261e; }
+    .badge.amber { background: #fff4e5; color: #8a5a00; }
+    .load { text-align: center; color: var(--muted); padding: 26px; }
+    @media (max-width: 640px) { section { padding: 13px; } }
+  </style>
+</head>
+<body>
+
+<!-- ============ LAYER 1: LOGIN PIN ============ -->
+<div id="lock">
+  <div class="lockcard" id="lockcard">
+    <h1>🔐 Jadwal Pengawas ASAS</h1>
+    <div class="sub">SMP Negeri 1 Moga — Desember 2026</div>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="••••">
+    <button class="hijau" onclick="login()">Masuk</button>
+    <div id="lockErr"></div>
+    <div class="hint">Layer 1 — PIN disimpan di sheet <b>CONFIG</b> (sel B3) spreadsheet.<br>Bawaan PIN: <b>1234</b> — segera ganti di sheet CONFIG.</div>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="top">
+    <h2>🎨 Sistem Jadwal Pengawas ASAS</h2>
+    <div class="sub" id="subSekolah">SMP Negeri 1 Moga — Asesmen Sumatif Akhir Semester</div>
+    <div class="urlbox" id="urlbox" title="Klik untuk menyalin URL">
+      <b>URL APLIKASI INI:</b>
+      <span id="apptext"></span>
+      <span id="aptnote"></span>
+      <div id="modenote" style="margin-top:4px;opacity:.8"></div>
+    </div>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><div class="n" id="stPengawas">–</div><div class="l">Pengawas (kode 1–33)</div></div>
+    <div class="stat"><div class="n" id="stSesi">–</div><div class="l">Sesi ujian</div></div>
+    <div class="stat"><div class="n" id="stRuang">–</div><div class="l">Tugas pengawas ruang</div></div>
+    <div class="stat"><div class="n" id="stCad">–</div><div class="l">Tugas cadangan (sesi)</div></div>
+    <div class="stat"><div class="n" id="stKonflik">–</div><div class="l">Temuan jadwal ganda</div></div>
+  </div>
+
+  <div class="box-err" id="err"></div>
+  <div class="banner-konflik" id="bannerKonflik" style="display:none"></div>
+
+  <section>
+    <h3>Matriks Jadwal (seperti sheet JADWAL) + Preview Stabillo</h3>
+    <p class="hint">Pilih nama pengawas → seluruh jadwalnya di-highlight <b style="background:var(--lime);padding:0 6px">hijau muda stabillo</b> — persis seperti hasil PDF nanti. Angka dalam sel = kode pengawas.</p>
+    <div class="rowctrl">
+      <select id="pilih"><option value="">— pilih kode / nama pengawas —</option></select>
+      <button class="hijau" id="btnSatu" onclick="buatSatu()" disabled>📄 Buat / Unduh PDF pengawas ini</button>
+      <span class="statusline" id="stSatu"></span>
+    </div>
+    <div class="scroll" id="matrixWrap"><div class="load">Memuat data…</div></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section>
+    <h3>🚦 Cek Jadwal Ganda (bentrok jam &amp; tanggal)</h3>
+    <p class="hint">Memeriksa: satu pengawas memegang dua ruang sekaligus, pegang ruang + cadangan pada sesi yang sama, dan ruang tanpa pengawas.</p>
+    <div class="rowctrl"><button class="abu" id="btnCek" onclick="cekGanda()">🔄 Periksa ulang</button>
+      <span class="statusline" id="stCek"></span></div>
+    <div id="gandaWrap"><div class="load">Memuat…</div></div>
+  </section>
+
+  <section>
+    <h3>Unduh PDF</h3>
+    <p class="hint">PDF per pengawas = cetakan sheet <b>JADWAL</b> (logo, tanda tangan &amp; stempel yang ditempel di sheet ikut tercetak) dengan highlight hijau stabillo pada jadwal pengawas bersangkutan.</p>
+    <div class="rowctrl">
+      <button class="hijau" id="btnSemua" onclick="buatSemua()">📦 Buat Semua PDF (33 file + ZIP)</button>
+      <button id="btnMatriks" onclick="buatMatriks()">🖼️ PDF Matriks Berwarna</button>
+      <span class="statusline" id="stSemua"></span>
+    </div>
+    <div class="hasil" id="hasilSemua"></div>
+  </section>
+</div>
+
+<script>
+  var PIN = '';
+  var DATA = null;
+  var KODE_AKTIF = 0;
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- LAYER API — dua mode ----------
+     1) Dibuka lewat URL Apps Script  -> google.script.run (bawaan).
+     2) Dibuka dari GitHub Pages / file mandiri -> JSONP ke APP_URL
+        (backend kode.gs menyediakan router doGet?action=...).
+     URL deployment di bawah; ganti bila redeploy menghasilkan URL baru. */
+  var APP_URL = 'https://script.google.com/macros/s/AKfycby82X7hf02VQCBothmFb81kkiO0usCnbH78UHyT0rVzSaGCFSFvy2lE6VLv65vbzd7n/exec';
+  var IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
+
+  var API = {
+    cekPin:     { fn: 'webCekPin',       args: ['pin'],           timeout: 60000 },
+    getData:    { fn: 'webGetData',      args: ['pin'],           timeout: 90000 },
+    cekGanda:   { fn: 'webCekGanda',     args: ['pin'],           timeout: 90000 },
+    buatPdf:    { fn: 'webBuatPdf',      args: ['pin', 'kode'],   timeout: 120000 },
+    buatSemua:  { fn: 'webBuatSemuaPdf', args: ['pin'],           timeout: 420000 },
+    pdfMatriks: { fn: 'webPdfMatriks',   args: ['pin'],           timeout: 120000 }
+  };
+
+  function jsonp_(url, timeout, onOk, onErr) {
+    var cb = 'jpd_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
+    var s = document.createElement('script');
+    var done = false;
+    var timer = setTimeout(function () {
+      if (done) return;
+      done = true; bersih();
+      onErr(new Error('Waktu tunggu habis / tidak bisa menghubungi server Apps Script.'));
+    }, timeout);
+    function bersih() {
+      try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+      if (s.parentNode) s.parentNode.removeChild(s);
+    }
+    window[cb] = function (data) {
+      if (done) return;
+      done = true; clearTimeout(timer); bersih();
+      onOk(data);
+    };
+    s.onerror = function () {
+      if (done) return;
+      done = true; clearTimeout(timer); bersih();
+      onErr(new Error('Gagal menghubungi server Apps Script (cek koneksi / akses deployment "Anyone").'));
+    };
+    s.src = url + (url.indexOf('?') === -1 ? '?' : '&') + 'callback=' + cb;
+    document.body.appendChild(s);
+  }
+
+  function callApi(action, data, onOk, onErr) {
+    var spec = API[action];
+    if (IS_GAS) {
+      var runner = google.script.run
+        .withSuccessHandler(onOk)
+        .withFailureHandler(function (er) {
+          onErr(new Error(er && er.message ? er.message : String(er)));
+        });
+      runner[spec.fn].apply(runner, spec.args.map(function (k) { return data[k]; }));
+    } else {
+      var q = spec.args.map(function (k) {
+        return k + '=' + encodeURIComponent(data[k] == null ? '' : data[k]);
+      }).join('&');
+      jsonp_(APP_URL + '?action=' + action + '&' + q, spec.timeout, onOk, onErr);
+    }
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function tampilErr(msg) {
+    var e = $('err'); e.style.display = 'block';
+    e.innerHTML = '⚠️ ' + esc(msg || 'Terjadi kesalahan.');
+  }
+  /** cek respons server: PIN salah → kembali ke layar login */
+  function cekOk(r) {
+    if (r && r.ok === false) {
+      if (String(r.msg || '').indexOf('PIN') !== -1) {
+        kembaliLock(r.msg);
+      } else {
+        tampilErr(r.msg || 'Gagal.');
+      }
+      return false;
+    }
+    return true;
+  }
+  function kembaliLock(msg) {
+    $('lock').style.display = 'flex';
+    $('lockErr').textContent = msg || '';
+    $('pin').value = '';
+    setTimeout(function () { $('pin').focus(); }, 100);
+  }
+
+  // ---------- LAYER 1: login ----------
+  $('pin').addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
+  function login() {
+    var p = $('pin').value.trim();
+    if (!p) { $('lockErr').textContent = 'Masukkan PIN dahulu.'; return; }
+    $('lockErr').textContent = 'Memeriksa PIN…';
+    callApi('cekPin', { pin: p }, function (r) {
+      if (!r.ok) {
+        $('lockErr').textContent = r.msg || 'PIN salah.';
+        var c = $('lockcard'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
+        return;
+      }
+      PIN = p;
+      $('lock').style.display = 'none';
+      muatData();
+    }, function (er) {
+      $('lockErr').textContent = 'Gagal: ' + (er && er.message ? er.message : er);
+    });
+  }
+
+  // ---------- muat data ----------
+  function muatData() {
+    callApi('getData', { pin: PIN }, function (r) {
+      if (!cekOk(r)) return;
+      DATA = r;
+      render();
+    }, function (er) {
+      tampilErr(er && er.message ? er.message : er);
+    });
+  }
+
+  function render() {
+    var pList = DATA.pengawas;
+
+    if (DATA.sekolah && DATA.sekolah.nama) {
+      document.querySelector('#subSekolah').textContent =
+        DATA.sekolah.nama + ' — ' + (DATA.sekolah.judul || 'Asesmen Sumatif Akhir Semester');
+    }
+    $('stPengawas').textContent = pList.length;
+    $('stSesi').textContent = DATA.matriks.length;
+    var nR = 0, nC = 0;
+    pList.forEach(function (p) { nR += p.jmlRuang; nC += p.jmlCadangan; });
+    $('stRuang').textContent = nR;
+    $('stCad').textContent = nC;
+
+    var konflik = DATA.konflik || [];
+    $('stKonflik').textContent = konflik.length;
+    $('stKonflik').className = 'n' + (konflik.length ? ' merah' : '');
+    renderKonflik(konflik);
+    if (konflik.length) {
+      var berat = konflik.filter(function (x) { return x.jenis !== 'RUANG TANPA PENGAWAS'; }).length;
+      $('bannerKonflik').style.display = 'block';
+      $('bannerKonflik').innerHTML = '⚠️ Ada <b>' + berat + ' jadwal ganda/bentrok</b> dan ' +
+        (konflik.length - berat) + ' ruang tanpa pengawas. Periksa bagian <b>Cek Jadwal Ganda</b> sebelum mencetak PDF.';
+    } else {
+      $('bannerKonflik').style.display = 'none';
+    }
+
+    var sel = $('pilih');
+    sel.innerHTML = '<option value="">— pilih kode / nama pengawas —</option>';
+    pList.forEach(function (p) {
+      var o = document.createElement('option');
+      o.value = p.kode;
+      o.textContent = 'Kode ' + p.kode + ' — ' + p.nama;
+      sel.appendChild(o);
+    });
+    sel.onchange = renderMatrix;
+    renderMatrix();
+  }
+
+  // ---------- matriks + preview stabillo ----------
+  function grupHari() {
+    // kelompokkan sesi berurutan (baris sheet berurutan) → rowspan hari & cadangan
+    var grup = [];
+    DATA.matriks.forEach(function (s) {
+      if (grup.length && s.baris === grup[grup.length - 1].barisAkhir + 1 &&
+          s.hari === grup[grup.length - 1].hari) {
+        grup[grup.length - 1].anggota.push(s);
+        grup[grup.length - 1].barisAkhir = s.baris;
+      } else {
+        grup.push({ hari: s.hari, cadanganText: s.cadanganText, anggota: [s], barisAkhir: s.baris });
+      }
+    });
+    return grup;
+  }
+
+  function renderMatrix() {
+    var k = Number($('pilih').value || 0);
+    KODE_AKTIF = k;
+    $('btnSatu').disabled = !k;
+    $('stSatu').textContent = '';
+
+    var namaByKode = {};
+    DATA.pengawas.forEach(function (p) { namaByKode[p.kode] = p.nama; });
+
+    var dutySesi = {}, dutyHari = {};
+    if (k) {
+      grupHari().forEach(function (g) {
+        var ada = false;
+        g.anggota.forEach(function (s) {
+          var d = false;
+          for (var r in s.kodes) if (s.kodes[r] === k) d = true;
+          if (s.cadangan.indexOf(k) !== -1) d = true;
+          if (d) { dutySesi[s.baris] = true; ada = true; }
+        });
+        if (ada) dutyHari[g.hari] = true;
+      });
+    }
+
+    var h = '<table class="mx"><tr><th style="min-width:150px">HARI, TANGGAL</th><th>WAKTU</th><th style="min-width:120px">MAPEL</th>';
+    for (var r = 1; r <= 27; r++) h += '<th>' + r + '</th>';
+    h += '<th>CADANGAN</th></tr>';
+
+    grupHari().forEach(function (g) {
+      var sorotHari = k && dutyHari[g.hari] ? ' class="sorot"' : '';
+      g.anggota.forEach(function (s, idx) {
+        var clsSesi = k && dutySesi[s.baris] ? ' class="sorot"' : '';
+        h += '<tr>';
+        if (idx === 0) {
+          h += '<td' + sorotHari + ' rowspan="' + g.anggota.length + '" style="text-align:left">' + esc(g.hari) + '</td>';
+        }
+        h += '<td' + clsSesi + '>' + esc(s.jam) + '</td>';
+        h += '<td class="kiri' + (k && dutySesi[s.baris] ? ' sorot' : '') + '">' + esc(s.mapel) + '</td>';
+        for (var ru = 1; ru <= 27; ru++) {
+          var kode = s.kodes[ru];
+          if (kode) {
+            var sorot = k && kode === k;
+            h += '<td' + (sorot ? ' class="sorot"' : '') + ' title="Ruang ' + ru + ' — kode ' + kode + ': ' +
+                 esc(namaByKode[kode] || '?') + '">' + kode + '</td>';
+          } else {
+            h += '<td style="color:#c33">–</td>';
+          }
+        }
+        if (idx === 0) {
+          var cadHtml;
+          if (k) {
+            cadHtml = (g.cadanganText || '-').split(',').map(function (tok) {
+              tok = tok.trim();
+              return String(parseInt(tok, 10)) === String(k)
+                ? '<span class="cad-tua">' + esc(tok) + '</span>' : esc(tok);
+            }).join(', ');
+          } else {
+            cadHtml = esc(g.cadanganText || '-');
+          }
+          h += '<td rowspan="' + g.anggota.length + '" style="font-size:10.5px">' + cadHtml + '</td>';
+        }
+        h += '</tr>';
+      });
+    });
+    h += '</table>';
+    $('matrixWrap').innerHTML = h;
+    renderLegend();
+  }
+
+  function renderLegend() {
+    var k = KODE_AKTIF;
+    var lg = '';
+    DATA.pengawas.forEach(function (p) {
+      var sorot = k && p.kode === k;
+      lg += '<div class="chip' + (sorot ? ' sorot' : '') + '"><span class="sw" style="background:' + p.warna.aksen +
+            ';color:' + p.warna.teksAksen + '">' + p.kode + '</span> ' + esc(p.nama) + '</div>';
+    });
+    $('legend').innerHTML = lg;
+  }
+
+  // ---------- cek ganda ----------
+  function renderKonflik(konflik) {
+    if (!konflik.length) {
+      $('gandaWrap').innerHTML = '<div class="load">✅ AMAN — tidak ada jadwal pengawasan ganda.</div>';
+      return;
+    }
+    var h = '<div class="scroll"><table class="ganda"><tr><th style="width:26%">Jenis temuan</th>' +
+            '<th style="width:8%">Kode</th><th style="width:20%">Nama</th><th style="width:24%">Sesi</th><th>Detail</th></tr>';
+    konflik.forEach(function (x) {
+      var cls = x.jenis === 'RUANG TANPA PENGAWAS' ? 'amber' : 'merah';
+      h += '<tr><td><span class="badge ' + cls + '">' + esc(x.jenis) + '</span></td>' +
+           '<td>' + (x.kode ? esc(x.kode) : '–') + '</td><td>' + esc(x.nama) + '</td>' +
+           '<td>' + esc(x.sesi) + '</td><td>' + esc(x.detail) + '</td></tr>';
+    });
+    h += '</table></div>';
+    $('gandaWrap').innerHTML = h;
+  }
+  function cekGanda() {
+    var b = $('btnCek'); b.disabled = true;
+    $('stCek').textContent = '⏳ Memeriksa…';
+    callApi('cekGanda', { pin: PIN }, function (r) {
+      b.disabled = false; $('stCek').textContent = '';
+      if (!cekOk(r)) return;
+      renderKonflik(r.konflik || []);
+      $('stKonflik').textContent = (r.konflik || []).length;
+    }, function (er) {
+      b.disabled = false; $('stCek').textContent = '';
+      tampilErr(er && er.message ? er.message : er);
+    });
+  }
+
+  // ---------- aksi PDF ----------
+  function buatSatu() {
+    if (!KODE_AKTIF) return;
+    var b = $('btnSatu'), st = $('stSatu');
+    b.disabled = true;
+    st.textContent = '⏳ Membuat PDF… ±10–30 detik.';
+    callApi('buatPdf', { pin: PIN, kode: KODE_AKTIF }, function (r) {
+      b.disabled = false;
+      if (!cekOk(r)) { st.textContent = ''; return; }
+      st.innerHTML = '✅ <a class="tautan" href="' + r.url + '" target="_blank">' + esc(r.nama) + '</a>';
+      window.open(r.url, '_blank');
+    }, function (er) {
+      b.disabled = false; st.textContent = '';
+      tampilErr(er && er.message ? er.message : er);
+    });
+  }
+
+  function buatSemua() {
+    var b = $('btnSemua');
+    b.disabled = true;
+    $('stSemua').textContent = '⏳ Membuat 33 PDF + ZIP… butuh 2–5 menit, jangan tutup halaman.';
+    $('hasilSemua').innerHTML = '';
+    callApi('buatSemua', { pin: PIN }, function (r) {
+      b.disabled = false; $('stSemua').textContent = '';
+      if (!cekOk(r)) return;
+      $('hasilSemua').innerHTML =
+        '<div>✅ <b>' + r.jumlah + ' PDF</b> selesai dibuat.</div>' +
+        '<div>📦 ZIP gabungan: <a class="tautan" href="' + r.zipUrl + '" target="_blank">buka / unduh ZIP</a></div>' +
+        '<div>📁 Folder Drive: <a class="tautan" href="' + r.folderUrl + '" target="_blank">' + esc(r.folderUrl) + '</a></div>';
+    }, function (er) {
+      b.disabled = false; $('stSemua').textContent = '';
+      tampilErr(er && er.message ? er.message : er);
+    });
+  }
+
+  function buatMatriks() {
+    var b = $('btnMatriks');
+    b.disabled = true;
+    $('stSemua').textContent = '⏳ Membuat PDF matriks berwarna…';
+    callApi('pdfMatriks', { pin: PIN }, function (r) {
+      b.disabled = false; $('stSemua').textContent = '✅ selesai';
+      if (!cekOk(r)) return;
+      window.open(r.url, '_blank');
+    }, function (er) {
+      b.disabled = false; $('stSemua').textContent = '';
+      tampilErr(er && er.message ? er.message : er);
+    });
+  }
+
+  // ---------- URL aplikasi + mode ----------
+  (function () {
+    document.querySelector('#apptext').textContent = APP_URL;
+    $('modenote').textContent = IS_GAS
+      ? 'Mode: berjalan di Apps Script (google.script.run).'
+      : 'Mode: halaman mandiri (GitHub Pages / file HTML) — data diambil dari Apps Script via JSONP.';
+    $('urlbox').addEventListener('click', function () {
+      if (navigator.clipboard) navigator.clipboard.writeText(APP_URL);
+      $('aptnote').textContent = '  ✓ tersalin';
+      setTimeout(function () { $('aptnote').textContent = ''; }, 1600);
+    });
+    $('pin').focus();
+  })();
+</script>
+</body>
+</html>
