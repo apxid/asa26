@@ -52,6 +52,28 @@
     text-align: right;
   }
   .header .event-info strong { font-weight: 600; }
+  .header .header-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .header .btn-logout {
+    background: rgba(255,255,255,0.16);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.45);
+    padding: 7px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: .2s;
+    white-space: nowrap;
+  }
+  .header .btn-logout:hover {
+    background: rgba(255,255,255,0.3);
+    border-color: rgba(255,255,255,0.7);
+  }
 
   /* ============ NAV TABS ============ */
   .nav-tabs {
@@ -1329,8 +1351,6 @@
 
     <div class="login-about">
       <div class="login-about-name">Aplikasi Cetak ADM ASAS</div>
-      <div class="login-about-meta">Developer: MB &nbsp;·&nbsp; Versi 1.8 &nbsp;·&nbsp; Build 29 November 2026</div>
-      <a class="login-about-link" href="https://lynk.id/mb_dprint" target="_blank" rel="noopener">lynk.id/mb_dprint</a>
     </div>
   </div>
 </div>
@@ -1339,9 +1359,12 @@
 <div class="header">
   <div class="header-inner">
     <h1><span class="icon">🎓</span> Asas Kelas - Data Peserta</h1>
-    <div class="event-info" id="eventInfo">
-      <strong id="evNamaSekolah">SMP Negeri 1 Moga</strong><br>
-      <span id="evEventName">Asas Kelas</span> · T.P. <span id="evTahun">2026/2027</span>
+    <div class="header-right">
+      <div class="event-info" id="eventInfo">
+        <strong id="evNamaSekolah">SMP Negeri 1 Moga</strong><br>
+        <span id="evEventName">Asas Kelas</span> · T.P. <span id="evTahun">2026/2027</span>
+      </div>
+      <button class="btn-logout" onclick="doLogout()" title="Keluar dari aplikasi">Keluar</button>
     </div>
   </div>
 </div>
