@@ -633,6 +633,248 @@
     }
   }
 
+  /* ============ LOGIN OVERLAY (layer awal — akses PIN) ============ */
+  #loginOverlay {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(135deg, #0f2557 0%, #1e3a8a 45%, #1d4ed8 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 24px;
+    overflow: hidden;
+  }
+  #loginOverlay::before {
+    content: "";
+    position: absolute;
+    width: 540px; height: 540px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(250,204,21,.18) 0%, transparent 70%);
+    top: -180px; right: -120px;
+    animation: loginFloat 8s ease-in-out infinite;
+  }
+  #loginOverlay::after {
+    content: "";
+    position: absolute;
+    width: 420px; height: 420px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(37,99,235,.25) 0%, transparent 70%);
+    bottom: -140px; left: -100px;
+    animation: loginFloat 9s ease-in-out infinite reverse;
+  }
+  @keyframes loginFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  .login-card {
+    position: relative;
+    background: #fff;
+    border-radius: 24px;
+    padding: 48px 40px 36px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: 0 24px 60px rgba(15,37,87,.25);
+    animation: loginPop .55s cubic-bezier(.34,1.56,.64,1);
+    z-index: 2;
+  }
+  @keyframes loginPop {
+    from { opacity: 0; transform: scale(.88); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+  .login-card .login-logo-wrap {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 18px;
+  }
+  .login-card .login-logo {
+    width: 96px; height: 96px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 3px solid #dbeafe;
+    animation: loginFloat 5s ease-in-out infinite;
+  }
+  .login-card h1 {
+    text-align: center;
+    font-size: 22px;
+    font-weight: 800;
+    color: #0f2557;
+    letter-spacing: -0.3px;
+    line-height: 1.2;
+  }
+  .login-card .login-subtitle {
+    text-align: center;
+    font-size: 13px;
+    color: #6c7a89;
+    margin-top: 6px;
+    margin-bottom: 28px;
+  }
+  .login-card label.login-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: #2c3e50;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    margin-bottom: 8px;
+  }
+  .login-card .pin-input {
+    width: 100%;
+    padding: 14px;
+    font-size: 20px;
+    letter-spacing: 8px;
+    text-align: center;
+    font-weight: 700;
+    border: 2px solid #d1d8dd;
+    border-radius: 12px;
+    background: #f9fafb;
+    transition: .25s;
+  }
+  .login-card .pin-input:focus {
+    border-color: #2563eb;
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(37,99,235,.12);
+    outline: none;
+  }
+  .login-card .pin-input.error {
+    border-color: #dc2626;
+    animation: loginShake .4s;
+  }
+  @keyframes loginShake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-10px); }
+    40%, 80% { transform: translateX(10px); }
+  }
+  .login-card .btn-login {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, #0f2557 0%, #1d4ed8 100%);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    border-radius: 12px;
+    letter-spacing: .5px;
+    margin-top: 18px;
+    cursor: pointer;
+    border: none;
+    transition: .25s;
+    box-shadow: 0 8px 20px rgba(29,78,216,.35);
+  }
+  .login-card .btn-login:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(29,78,216,.45);
+  }
+  .login-card .btn-login:disabled {
+    opacity: .7;
+    cursor: not-allowed;
+  }
+  .login-card .login-error {
+    color: #dc2626;
+    font-size: 12px;
+    text-align: center;
+    margin-top: 12px;
+    min-height: 16px;
+  }
+  .login-card .login-foot {
+    text-align: center;
+    margin-top: 22px;
+    font-size: 11px;
+    color: #6c7a89;
+  }
+  .login-spinner {
+    display: inline-block;
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,.4);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: loginSpin .8s linear infinite;
+    vertical-align: -3px;
+    margin-right: 8px;
+  }
+  @keyframes loginSpin { to { transform: rotate(360deg); } }
+
+  /* ============ FOOTER (About link) ============ */
+  .app-footer {
+    text-align: center;
+    padding: 18px;
+    font-size: 11px;
+    color: #6c7a89;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    border-top: 1px solid #e1e8ed;
+    background: #fff;
+  }
+  .app-footer strong { color: #2F5496; }
+  .app-footer .about-link {
+    color: #2F5496;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: #f4f6f9;
+    transition: .2s;
+  }
+  .app-footer .about-link:hover {
+    background: #dbeafe;
+    text-decoration: underline;
+  }
+
+  /* ============ ABOUT MODAL ============ */
+  #aboutModal .modal { max-width: 420px; }
+  .about-box { text-align: center; padding: 8px 0; }
+  .about-box .about-logo {
+    width: 88px; height: 88px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 3px solid #dbeafe;
+    margin: 0 auto 16px;
+    display: block;
+  }
+  .about-box h2 {
+    font-size: 20px;
+    font-weight: 800;
+    color: #0f2557;
+    margin-bottom: 8px;
+  }
+  .about-box .info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    background: #f9fafb;
+    border-radius: 10px;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .about-box .info-row .lbl { font-weight: 700; color: #6c7a89; }
+  .about-box .info-row .val { font-weight: 600; color: #2F5496; }
+  .about-box .link-row {
+    margin-top: 14px;
+    padding: 14px;
+    background: #dbeafe;
+    border-radius: 10px;
+  }
+  .about-box .link-row a {
+    color: #1d4ed8;
+    font-weight: 700;
+    text-decoration: none;
+    font-size: 14px;
+    word-break: break-all;
+  }
+  .about-box .link-row a:hover { text-decoration: underline; }
+  .about-box .link-row .copy-hint {
+    font-size: 11px;
+    color: #6c7a89;
+    margin-top: 6px;
+  }
+
   /* ============ RESPONSIVE ============ */
   @media (max-width: 768px) {
     .header { padding: 15px 18px; }
@@ -797,12 +1039,15 @@
   .pcard .psign .pdate { font-size: 7.5pt; margin-bottom: 0.5pt; text-align: left; position: relative; z-index: 1; }
   .pcard .psign .prole { font-size: 7.5pt; margin-bottom: 1pt; text-align: left; position: relative; z-index: 1; }
   .pcard .psign .pttd-spacer { width: 100%; height: 21pt; flex: none; margin: 0; }
+  /* TTD/stempel overlay — diperbesar ~15% (95×49 → 110×57pt) dan digeser
+     ke atas 1 baris (~7pt) lalu ke kiri 2 baris (~15pt) agar lebih pas
+     di area tanda tangan. Proporsi letak tetap sama. */
   .pcard .psign .pttd-img {
     position: absolute;
-    top: 7pt; left: -20pt;
-    width: 95pt;
+    top: 0pt; left: -40pt;
+    width: 110pt;
     max-width: none;
-    height: 49pt;
+    height: 57pt;
     object-fit: contain;
     margin: 0;
     opacity: 0.95;
@@ -999,6 +1244,37 @@
 </style>
 </head>
 <body>
+
+<!-- ============ LOGIN OVERLAY (layer awal — akses PIN) ============ -->
+<div id="loginOverlay">
+  <div class="login-card">
+    <div class="login-logo-wrap">
+      <img src="https://yanuar-moga.github.io/assets/logo.jpg"
+           alt="Logo SMP Negeri 1 Moga"
+           class="login-logo"
+           onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2248%22 fill=%22%23dbeafe%22/><text x=%2250%22 y=%2258%22 text-anchor=%22middle%22 font-size=%2228%22 font-weight=%22bold%22 fill=%22%230f2557%22>SMP</text></svg>';"/>
+    </div>
+    <h1>Asas Kelas</h1>
+    <p class="login-subtitle">SMP Negeri 1 Moga · T.P. 2026/2027</p>
+
+    <label class="login-label" for="pinInput">PIN Masuk Aplikasi</label>
+    <input type="password"
+           id="pinInput"
+           class="pin-input"
+           maxlength="10"
+           placeholder="• • • • •"
+           inputmode="numeric"
+           autocomplete="off" />
+
+    <button class="btn-login" id="btnLogin" onclick="doLogin()">
+      <span class="btn-login-label">Masuk Aplikasi</span>
+    </button>
+
+    <div class="login-error" id="loginError"></div>
+
+    <p class="login-foot">© 2026 SMP Negeri 1 Moga · Sistem Cetak ADM ASAS</p>
+  </div>
+</div>
 
 <!-- ============ HEADER ============ -->
 <div class="header">
@@ -1369,6 +1645,61 @@
 
 <!-- ============ DENAH PRINT AREA (denah kursi F4 landscape) ============ -->
 <div id="denahPrintArea" class="denah-print-only"></div>
+
+<!-- ============ FOOTER + ABOUT MODAL ============ -->
+<footer class="app-footer">
+  <span>© 2026 <strong>SMP Negeri 1 Moga</strong> · Sistem Cetak ADM ASAS</span>
+  <a class="about-link" onclick="openAboutModal()" title="Tentang Aplikasi">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="10"/>
+      <line x1="12" y1="16" x2="12" y2="12"/>
+      <line x1="12" y1="8" x2="12.01" y2="8"/>
+    </svg>
+    About
+  </a>
+</footer>
+
+<div id="aboutModal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Tentang Aplikasi</h2>
+      <button class="modal-close" onclick="closeAboutModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="about-box">
+        <img class="about-logo"
+             src="https://yanuar-moga.github.io/assets/logo.jpg"
+             alt="Logo"
+             onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2248%22 fill=%22%23dbeafe%22/><text x=%2250%22 y=%2258%22 text-anchor=%22middle%22 font-size=%2228%22 font-weight=%22bold%22 fill=%22%230f2557%22>SMP</text></svg>';"/>
+        <h2>Aplikasi Cetak ADM ASAS</h2>
+        <div class="info-row">
+          <span class="lbl">Developer</span>
+          <span class="val">MB</span>
+        </div>
+        <div class="info-row">
+          <span class="lbl">Build</span>
+          <span class="val">29 November 2026</span>
+        </div>
+        <div class="info-row">
+          <span class="lbl">Versi</span>
+          <span class="val">1.8</span>
+        </div>
+        <div class="info-row">
+          <span class="lbl">Sekolah</span>
+          <span class="val">SMP Negeri 1 Moga</span>
+        </div>
+        <div class="link-row">
+          <div style="font-size:11px;color:#6c7a89;margin-bottom:6px;text-align:left">Link:</div>
+          <a href="https://lynk.id/mb_dprint" target="_blank" rel="noopener">lynk.id/mb_dprint</a>
+          <div class="copy-hint">Klik link untuk membuka di tab baru</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="closeAboutModal()" style="width:100%;background:#2F5496;color:#fff;padding:11px;border-radius:10px;font-weight:700;border:none;cursor:pointer;">Tutup</button>
+    </div>
+  </div>
+</div>
 
 <script>
 /* ============================================================
@@ -2163,6 +2494,21 @@ function shortKelas(kelasStr) {
   return String(kelasStr || '').replace(/KELAS\s*/i, '').trim();
 }
 
+// Format label ruang kelas: pastikan selalu diawali "Kelas "
+// — Jika input "7A"  -> "Kelas 7A"
+// — Jika input "Kelas 7A" -> "Kelas 7A" (tidak dobel)
+// — Jika input "Gedung B" -> "Gedung B" (bukan kelas, biarkan apa adanya)
+function formatRuangKelas(bangunan) {
+  if (!bangunan) return '';
+  var str = String(bangunan).trim();
+  // Jika sudah diawali "Kelas" (case-insensitive), pakai apa adanya
+  if (/^kelas\s/i.test(str)) return str;
+  // Jika format seperti "7A", "8B", "9C" (angka + huruf) → prefix "Kelas "
+  if (/^\d+[a-z]/i.test(str)) return 'Kelas ' + str;
+  // Lainnya (mis. "Gedung A", "Lab IPA") biarkan apa adanya
+  return str;
+}
+
 // ===== FUNGSI: LOAD DATA KARTU =====
 // Memakai apiGetDataPeserta (sama dengan tab Daftar Piket), lalu flatten
 // listA/listB tiap ruang menjadi array peserta tunggal.
@@ -2376,7 +2722,7 @@ function renderLeftCard(s) {
         '<tr><td class="lbl">No. Peserta</td><td class="sep">:</td><td class="val">' + escapeHtml(s.noPeserta || '-') + '</td></tr>' +
         '<tr><td class="lbl">Nama Peserta</td><td class="sep">:</td><td class="val">' + escapeHtml(s.nama || '-') + '</td></tr>' +
         '<tr><td class="lbl">Kelas</td><td class="sep">:</td><td class="val">' + escapeHtml(kelasSh) + '</td></tr>' +
-        '<tr><td class="lbl">Ruang</td><td class="sep">:</td><td class="val">' + escapeHtml(s.ruang || '-') + '</td></tr>' +
+        '<tr><td class="lbl">Ruang</td><td class="sep">:</td><td class="val">' + escapeHtml(s.ruang || '-') + (s.bangunan ? ' (' + escapeHtml(formatRuangKelas(s.bangunan)) + ')' : '') + '</td></tr>' +
       '</table></div>' +
       '<div class="psign">' +
         '<div class="prole">Kepala Sekolah,</div>' +
@@ -3090,8 +3436,153 @@ function escapeAttr(str) {
   return String(str).replace(/'/g, "\\'").replace(/"/g, '&quot;');
 }
 
+// ============================================================
+// ===== FUNGSI: LOGIN PIN (layer awal) ======================
+// ============================================================
+// Alur:
+//   1. Saat halaman dibuka, loginOverlay tampil menutupi seluruh app.
+//   2. User input PIN → klik Masuk → verifyPin() → apiVerifyPin.
+//   3. Jika cocok → sessionStorage set asas_auth=1 → loginOverlay disembunyikan.
+//   4. Jika salah → tampilkan error + shake animation.
+//   5. Saat reload halaman di sesi yang sama, sessionStorage cek → skip login.
+
+function verifyPin(pin, callback) {
+  if (isWebAppMode) {
+    // Mode Web App: google.script.run.apiVerifyPin(pin)
+    google.script.run
+      .withSuccessHandler(function(result) { callback(null, result); })
+      .withFailureHandler(function(err) { callback(err); })
+      .apiVerifyPin(pin);
+  } else {
+    // Mode Standalone: fetch ke ?action=apiVerifyPin&pin=XXX
+    var webAppUrl = WEB_APP_URL;
+    var apiUrl = webAppUrl + '?action=apiVerifyPin&pin=' + encodeURIComponent(pin) +
+                 '&_t=' + Date.now();
+    fetch(apiUrl, {
+      method: 'GET',
+      mode: 'cors',
+      redirect: 'follow',
+      cache: 'no-cache',
+      headers: { 'Accept': 'application/json' }
+    })
+    .then(function(r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text();
+    })
+    .then(function(text) {
+      try { callback(null, JSON.parse(text)); }
+      catch (e) { callback(new Error('Respon server tidak valid: ' + text.slice(0, 200))); }
+    })
+    .catch(function(err) { callback(err); });
+  }
+}
+
+function doLogin() {
+  var pin = document.getElementById('pinInput').value.trim();
+  var errEl = document.getElementById('loginError');
+  var btn = document.getElementById('btnLogin');
+  var label = btn.querySelector('.btn-login-label');
+  var pinInput = document.getElementById('pinInput');
+
+  if (!pin) {
+    errEl.textContent = 'Masukkan PIN terlebih dahulu.';
+    pinInput.classList.add('error');
+    setTimeout(function() { pinInput.classList.remove('error'); }, 420);
+    return;
+  }
+
+  btn.disabled = true;
+  label.innerHTML = '<span class="login-spinner"></span>Memverifikasi...';
+  errEl.textContent = '';
+
+  verifyPin(pin, function(err, result) {
+    btn.disabled = false;
+    label.textContent = 'Masuk Aplikasi';
+
+    if (err) {
+      errEl.textContent = 'Gagal terhubung: ' + (err.message || err);
+      pinInput.classList.add('error');
+      setTimeout(function() { pinInput.classList.remove('error'); }, 420);
+      return;
+    }
+    if (result && result.success) {
+      sessionStorage.setItem('asas_auth', '1');
+      hideLogin();
+    } else {
+      errEl.textContent = (result && result.error) || 'PIN salah. Coba lagi.';
+      pinInput.classList.add('error');
+      setTimeout(function() { pinInput.classList.remove('error'); }, 420);
+      pinInput.value = '';
+      pinInput.focus();
+    }
+  });
+}
+
+function hideLogin() {
+  var ov = document.getElementById('loginOverlay');
+  if (ov) {
+    ov.style.opacity = '0';
+    ov.style.transition = 'opacity .3s';
+    setTimeout(function() { ov.style.display = 'none'; }, 300);
+  }
+}
+
+function showLogin() {
+  var ov = document.getElementById('loginOverlay');
+  if (ov) {
+    ov.style.display = 'flex';
+    ov.style.opacity = '1';
+  }
+  var pinInput = document.getElementById('pinInput');
+  if (pinInput) {
+    pinInput.value = '';
+    setTimeout(function() { pinInput.focus(); }, 100);
+  }
+}
+
+function doLogout() {
+  sessionStorage.removeItem('asas_auth');
+  showLogin();
+}
+
+// ============================================================
+// ===== FUNGSI: ABOUT MODAL =================================
+// ============================================================
+function openAboutModal() {
+  document.getElementById('aboutModal').classList.add('active');
+}
+function closeAboutModal() {
+  document.getElementById('aboutModal').classList.remove('active');
+}
+// Tutup modal saat klik backdrop
+document.addEventListener('DOMContentLoaded', function() {
+  var am = document.getElementById('aboutModal');
+  if (am) {
+    am.addEventListener('click', function(e) {
+      if (e.target === am) closeAboutModal();
+    });
+  }
+  // Enter key pada PIN input → submit
+  var pinInput = document.getElementById('pinInput');
+  if (pinInput) {
+    pinInput.addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') doLogin();
+    });
+  }
+});
+
 // ===== INIT =====
 document.addEventListener('DOMContentLoaded', function() {
+  // Cek apakah user sudah login di sesi ini
+  if (sessionStorage.getItem('asas_auth') === '1') {
+    hideLogin();
+  } else {
+    // Fokus ke input PIN
+    setTimeout(function() {
+      var pinInput = document.getElementById('pinInput');
+      if (pinInput) pinInput.focus();
+    }, 300);
+  }
   setupTabs();
   setupSearch();
   fillConfigForm();
