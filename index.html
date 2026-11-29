@@ -6,6 +6,8 @@
 <title>Asas Kelas - Data Peserta & Label Ruang</title>
 <!-- html2pdf.js bundle (jsPDF + html2canvas) untuk fitur Simpan PDF -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<!-- SheetJS (xlsx) untuk export Excel -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
   /* ============ RESET & BASE ============ */
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -591,10 +593,11 @@
     .label-card .checkmark { display: none !important; }
     .label-content { padding: 9mm !important; }
     .label-border {
-      border-width: 0.4mm !important;
+      border-width: 1.2mm !important; /* dipertebal dari 0.4mm ke 1.2mm */
       border-radius: 10mm !important;
       padding: 4% !important;
     }
+    /* Garis tipis pemisah antar section di dalam label */
     .label-title {
       font-family: 'Arial Black', 'Arial Narrow', Arial, sans-serif !important;
       font-weight: 900 !important;
@@ -602,6 +605,8 @@
       line-height: 1.0 !important;
       letter-spacing: 1mm !important;
       text-align: center !important;
+      padding-bottom: 4mm !important;
+      border-bottom: 0.2mm solid #000 !important; /* garis tipis di bawah title */
       word-break: break-word !important;
       overflow-wrap: break-word !important;
       hyphens: auto !important;
@@ -618,8 +623,14 @@
     .label-kelas {
       font-size: 10.5mm !important;
       margin-top: 4mm !important;
+      padding-top: 2mm !important;
+      border-top: 0.15mm solid #000 !important; /* garis tipis di atas tiap baris kelas */
     }
-    .label-kelas:first-of-type { margin-top: 6mm !important; }
+    .label-kelas:first-of-type {
+      margin-top: 6mm !important;
+      border-top: none !important; /* baris kelas pertama tanpa garis (sudah ada garis di title) */
+      padding-top: 0 !important;
+    }
   }
 
   /* ============ RESPONSIVE ============ */
@@ -868,6 +879,84 @@
     body.printing-cards .print-unit { page-break-inside: avoid; }
   }
 
+  /* ============ DENAH KURSI (layout mengular / snake) ============ */
+  .denah-page {
+    width: 100%;
+    background: #fff;
+    padding: 14px;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Arial, sans-serif;
+  }
+  .denah-title {
+    text-align: center;
+    font-size: 16px;
+    font-weight: 800;
+    color: #2F5496;
+    margin-bottom: 4px;
+  }
+  .denah-subtitle {
+    text-align: center;
+    font-size: 12px;
+    color: #6c7a89;
+    margin-bottom: 12px;
+  }
+  .denah-table {
+    border-collapse: separate;
+    border-spacing: 8px 8px;
+    width: 100%;
+    margin: 0 auto;
+    table-layout: fixed;
+  }
+  /* 1 cell pair = 2 sub-cell (B kiri, A kanan) + gap cell kosong antar kolom pair */
+  .denah-table td.denah-gap {
+    width: 24px;
+    border: none;
+    background: transparent;
+  }
+  .denah-cellpair {
+    border: 2px solid #000;
+    padding: 0;
+    background: #fff;
+    width: 90px;
+    min-width: 90px;
+  }
+  .denah-cellpair-inner {
+    display: flex;
+    align-items: stretch;
+    height: 60px;
+  }
+  .denah-half {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 700;
+    color: #000;
+    border-right: 1px solid #000;
+  }
+  .denah-half:last-child { border-right: none; }
+  .denah-half.kelas-b { background: #fff8e1; }
+  .denah-half.kelas-a { background: #e8f4fd; }
+  .denah-half.empty { color: #d1d8dd; font-weight: 400; }
+
+  /* Print area denah */
+  .denah-print-only { display: none; }
+  @media print {
+    body.printing-denah .header,
+    body.printing-denah .nav-tabs,
+    body.printing-denah .container,
+    body.printing-denah .modal-overlay,
+    body.printing-denah #pdfLoadingOverlay,
+    body.printing-denah .card-print-only { display: none !important; }
+    body.printing-denah .denah-print-only { display: block; }
+    body.printing-denah .denah-page {
+      page-break-after: always;
+      page-break-inside: avoid;
+    }
+    body.printing-denah .denah-page:last-child { page-break-after: auto; }
+  }
+
   /* ============ PREVIEW INFO BANNER ============ */
   .preview-banner {
     background: #e8f4fd;
@@ -928,6 +1017,7 @@
     <button class="tab-btn active" data-tab="label">🏷️ Label Kaca</button>
     <button class="tab-btn" data-tab="piket">📋 Daftar Piket</button>
     <button class="tab-btn" data-tab="kartu">💳 Cetak Kartu ASAS</button>
+    <button class="tab-btn" data-tab="denah">🪑 Denah Kursi</button>
     <button class="tab-btn" data-tab="config">⚙️ Konfigurasi</button>
   </div>
 </div>
@@ -997,6 +1087,9 @@
       <button class="btn btn-secondary" onclick="loadDataPeserta()">
         🔄 Refresh
       </button>
+      <button class="btn btn-success" onclick="downloadPiketExcel()">
+        📥 Download Excel
+      </button>
     </div>
     <div id="piketContainer">
       <div class="loading">
@@ -1054,6 +1147,60 @@
     </div>
 
     <div id="kartuPagination" class="pagination" style="display:none;"></div>
+  </div>
+
+  <!-- ============ TAB: DENAH KURSI ============ -->
+  <div id="tab-denah" class="tab-content">
+    <div class="stat-grid">
+      <div class="stat-card info">
+        <div class="label">Total Ruang</div>
+        <div class="value" id="denahStatRuang">-</div>
+      </div>
+      <div class="stat-card success">
+        <div class="label">Peserta Kelas A</div>
+        <div class="value" id="denahStatA">-</div>
+      </div>
+      <div class="stat-card warning">
+        <div class="label">Peserta Kelas B</div>
+        <div class="value" id="denahStatB">-</div>
+      </div>
+    </div>
+
+    <div class="toolbar" style="flex-wrap:wrap;gap:10px;">
+      <div class="search-box" style="min-width:200px;">
+        <select id="denahFilterRuang" onchange="renderDenah()" style="width:100%;">
+          <option value="">-- Pilih Ruang --</option>
+        </select>
+      </div>
+      <div class="search-box" style="min-width:140px;">
+        <select id="denahBaris" onchange="renderDenah()" style="width:100%;">
+          <option value="4">4 Baris (default)</option>
+          <option value="5">5 Baris</option>
+          <option value="6">6 Baris</option>
+          <option value="8">8 Baris</option>
+        </select>
+      </div>
+      <div class="search-box" style="min-width:140px;">
+        <select id="denahKolom" onchange="renderDenah()" style="width:100%;">
+          <option value="auto">Auto Kolom</option>
+          <option value="2">2 Kolom Pair</option>
+          <option value="3">3 Kolom Pair</option>
+          <option value="4">4 Kolom Pair</option>
+          <option value="5">5 Kolom Pair</option>
+        </select>
+      </div>
+      <button class="btn btn-secondary" onclick="loadDataDenah()">🔄 Muat Data</button>
+      <button class="btn btn-success" onclick="printDenah()">🖨️ Print Denah</button>
+      <button class="btn btn-warning" onclick="saveDenahAsPDF()">📄 Simpan PDF Denah</button>
+    </div>
+
+    <div class="config-note">
+      💡 Layout mengular (snake) — dimulai dari <strong>kanan-bawah</strong> (Kelas A nomor peserta terkecil), lalu naik ke atas, pindah ke kolom kiri, turun, dst. Setiap cell berisi 2 nomor peserta: <strong>Kelas B (kiri) | Kelas A (kanan)</strong>.
+    </div>
+
+    <div id="denahContainer" style="background:#fff;border-radius:8px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,0.06);min-height:300px;">
+      <div class="loading"><div class="spinner"></div>Klik "Muat Data" untuk memuat denah kursi...</div>
+    </div>
   </div>
 
   <!-- ============ TAB: KONFIGURASI ============ -->
@@ -1135,12 +1282,12 @@
 
       <div class="form-row">
         <div class="form-group">
-          <label>Tanggal Penerbitan Kartu</label>
-          <input type="text" id="cfgCardDate" value="5 Desember 2026" placeholder="Contoh: 5 Desember 2026">
-        </div>
-        <div class="form-group">
           <label>URL Logo Kiri Atas Kartu</label>
           <input type="url" id="cfgCardLogo" value="https://apxid.github.io/informatika/asa26/assets/tut.jpg" placeholder="https://.../logo.jpg">
+        </div>
+        <div class="form-group">
+          <label>&nbsp;</label>
+          <div style="font-size:11px;color:#6c7a89;padding:9px 0;">Field tanggal dihilangkan dari kartu sesuai permintaan.</div>
         </div>
       </div>
 
@@ -1157,31 +1304,10 @@
         <div style="font-size:11px;color:#6c7a89;margin-top:4px;">Jika tidak dicentang, TTD tidak akan muncul (hanya ruang kosong).</div>
       </div>
 
-      <hr style="margin:22px 0;border:none;border-top:1px solid #e1e8ed;">
-
-      <h3 style="margin-bottom:10px;color:#2F5496;font-size:16px;">🔗 Koneksi Web App</h3>
-      <div class="config-note">
-        💡 URL Web App dipakai saat index.html di-host di tempat lain (GitHub Pages, Netlify, dll).
-        Jika di-deploy via Apps Script (mode Web App), pengaturan ini tidak dipakai.
-      </div>
-
-      <div class="form-group">
-        <label>Web App URL (Google Apps Script)</label>
-        <input type="text" id="cfgWebAppUrl" placeholder="https://script.google.com/macros/s/XXXX/exec">
-      </div>
-
-      <div class="form-group">
-        <label>Spreadsheet ID (sumber data)</label>
-        <input type="text" id="cfgSpreadsheetId" readonly style="background:#f4f6f9;cursor:not-allowed;">
-      </div>
-
       <div style="margin-top:20px;display:flex;gap:10px;">
         <button class="btn btn-success" onclick="saveConfig()">💾 Simpan Konfigurasi</button>
         <button class="btn btn-secondary" onclick="resetConfig()">↩️ Reset Default</button>
-        <button class="btn btn-warning" onclick="testConnection()">🧪 Test Koneksi</button>
       </div>
-
-      <div id="diagResult" style="margin-top:18px;padding:14px;background:#f8f9fa;border-radius:6px;font-family:monospace;font-size:12px;display:none;white-space:pre-wrap;max-height:300px;overflow-y:auto;border:1px solid #e1e8ed;"></div>
     </div>
   </div>
 
@@ -1208,14 +1334,6 @@
         </label>
         <button class="btn btn-sm btn-success" onclick="printSelected()">🖨️ Print Sekarang</button>
         <button class="btn btn-sm btn-warning" onclick="saveAsPDF()">📄 Simpan PDF</button>
-        <span style="font-size:12px;color:#6c7a89;margin-left:auto;">
-          Klik kartu untuk pilih/batalkan. F4 / HVS (21cm × 33cm) Landscape.
-        </span>
-      </div>
-
-      <div class="preview-banner">
-        <strong>📋 PREVIEW CETAK</strong>
-        <span>Tampilan kartu di bawah ini adalah preview label yang akan dicetak/disimpan. Pilih ruang, lalu klik <strong>Print Sekarang</strong> atau <strong>Simpan PDF</strong>.</span>
       </div>
 
       <div class="print-preview-wrap">
@@ -1247,6 +1365,9 @@
 <!-- ============ CARD PRINT AREA (kartu peserta F4 portrait) ============ -->
 <div id="cardPrintArea" class="card-print-only"></div>
 
+<!-- ============ DENAH PRINT AREA (denah kursi F4 landscape) ============ -->
+<div id="denahPrintArea" class="denah-print-only"></div>
+
 <script>
 /* ============================================================
  *  Asas Kelas - Data Peserta & Label Ruang
@@ -1267,6 +1388,7 @@ var state = {
   dataKartu: null,     // daftar peserta yang sudah di-flatten untuk kartu
   kartuFiltered: null, // daftar peserta setelah filter
   kartuPage: 1,        // halaman preview kartu saat ini
+  dataDenah: null,     // ruangList untuk denah (sumber sama dengan dataPeserta)
   eventInfo: null,
   config: loadConfig(),
   selectedRuang: new Set()  // ruang yang dipilih untuk print
@@ -1395,7 +1517,6 @@ function loadConfig() {
     cardYear: '2026/2027',
     cardPrincipal: 'Dariah, S.Pd., M.Pd.',
     cardNip: '197306022007012006',
-    cardDate: '5 Desember 2026',
     cardLogo: 'https://apxid.github.io/informatika/asa26/assets/tut.jpg',
     cardTtd: 'https://apxid.github.io/informatika/asa26/assets/dariah2.png',
     cardTtdShow: true
@@ -1416,20 +1537,18 @@ function saveConfig() {
     layout: document.getElementById('cfgLayout').value,
     labelA: document.getElementById('cfgLabelA').value,
     labelB: document.getElementById('cfgLabelB').value,
-    webAppUrl: document.getElementById('cfgWebAppUrl').value || WEB_APP_URL,
+    webAppUrl: WEB_APP_URL, // hardcode, tidak lagi di-edit via UI
     spreadsheetId: SPREADSHEET_ID,
     // ===== Kartu Peserta =====
     cardSchool: document.getElementById('cfgCardSchool').value || 'SMP Negeri 1 Moga',
     cardYear: document.getElementById('cfgCardYear').value || '2026/2027',
     cardPrincipal: document.getElementById('cfgCardPrincipal').value || 'Dariah, S.Pd., M.Pd.',
     cardNip: document.getElementById('cfgCardNip').value || '197306022007012006',
-    cardDate: document.getElementById('cfgCardDate').value || '5 Desember 2026',
     cardLogo: document.getElementById('cfgCardLogo').value || 'https://apxid.github.io/informatika/asa26/assets/tut.jpg',
     cardTtd: document.getElementById('cfgCardTtd').value || '',
     cardTtdShow: document.getElementById('cfgCardTtdShow').checked
   };
   localStorage.setItem('labelConfig', JSON.stringify(cfg));
-  localStorage.setItem('webAppUrl', cfg.webAppUrl);  // backup compatible
   state.config = cfg;
   // Re-render kartu preview jika sedang aktif
   if (state.dataKartu) renderCardPreview();
@@ -1445,125 +1564,9 @@ function resetConfig() {
   alert('✅ Konfigurasi direset ke default.');
 }
 
-// ===== FUNGSI: TEST KONEKSI ke Web App =====
-function testConnection() {
-  var diagEl = document.getElementById('diagResult');
-  diagEl.style.display = 'block';
-  diagEl.style.background = '#fff8e1';
-  diagEl.textContent = '⏳ Menguji koneksi...';
-
-  var log = [];
-  log.push('=== DIAGNOSTIK KONEKSI ===');
-  log.push('Timestamp: ' + new Date().toISOString());
-  log.push('Mode: ' + (isWebAppMode ? 'Web App (google.script.run)' : 'Standalone (fetch)'));
-  log.push('Page URL: ' + window.location.href);
-  log.push('Protocol: ' + window.location.protocol);
-  log.push('');
-  log.push('WEB_APP_URL: ' + WEB_APP_URL);
-  log.push('SPREADSHEET_ID: ' + SPREADSHEET_ID);
-  log.push('Saved webAppUrl: ' + (localStorage.getItem('webAppUrl') || '(none)'));
-  log.push('');
-
-  // Cek apakah halaman di-serve via file:// (penyebab umum Failed to fetch)
-  if (window.location.protocol === 'file:') {
-    log.push('❌ HALAMAN INI DIBUKA VIA file://');
-    log.push('   Fetch TIDAK BISA jalan di file:// karena alasan keamanan browser.');
-    log.push('   Solusi: upload index.html ke hosting (GitHub Pages, Netlify) ATAU');
-    log.push('   deploy ulang Web App dan akses via URL deployment Google.');
-    diagEl.textContent = log.join('\n');
-    diagEl.style.background = '#fdecea';
-    return;
-  }
-
-  // Cek mode
-  if (isWebAppMode) {
-    log.push('✅ Mode Web App aktif.');
-    log.push('   Mencoba google.script.run.apiGetDataLabel()...');
-    diagEl.textContent = log.join('\n');
-
-    google.script.run
-      .withSuccessHandler(function(result) {
-        log.push('');
-        log.push('✅ BERHASIL!');
-        log.push('success: ' + result.success);
-        if (result.success) {
-          log.push('Total ruang: ' + (result.ruangList ? result.ruangList.length : 0));
-          log.push('Event: ' + (result.eventInfo ? result.eventInfo.namaSekolah : '-'));
-        } else {
-          log.push('Error: ' + result.error);
-        }
-        diagEl.textContent = log.join('\n');
-        diagEl.style.background = '#e8f5e9';
-      })
-      .withFailureHandler(function(err) {
-        log.push('');
-        log.push('❌ GAGAL: ' + (err.message || err));
-        log.push('');
-        log.push('Kemungkinan penyebab:');
-        log.push('1. Fungsi apiGetDataLabel belum di-deploy (perlu deploy ulang)');
-        log.push('2. Script error - cek Apps Script editor > Executions');
-        log.push('3. Authorization belum diberikan');
-        diagEl.textContent = log.join('\n');
-        diagEl.style.background = '#fdecea';
-      })
-      .apiGetDataLabel();
-  } else {
-    // Mode Standalone - test fetch
-    var webAppUrl = localStorage.getItem('webAppUrl') || WEB_APP_URL;
-    var testUrl = webAppUrl + '?action=apiGetDataLabel';
-    log.push('Test URL: ' + testUrl);
-    log.push('');
-    log.push('⏳ Mengirim fetch...');
-    diagEl.textContent = log.join('\n');
-
-    fetch(testUrl, {
-      method: 'GET',
-      mode: 'cors',
-      redirect: 'follow',
-      cache: 'no-cache'
-    })
-    .then(function(r) {
-      log.push('Status: ' + r.status + ' ' + r.statusText);
-      log.push('Type: ' + r.type);
-      log.push('URL redirect: ' + r.url);
-      return r.text();
-    })
-    .then(function(text) {
-      log.push('Response length: ' + text.length + ' chars');
-      log.push('Response preview: ' + text.substring(0, 200));
-      try {
-        var data = JSON.parse(text);
-        log.push('');
-        log.push('✅ JSON valid!');
-        log.push('success: ' + data.success);
-        if (data.success) {
-          log.push('Total ruang: ' + (data.ruangList ? data.ruangList.length : 0));
-        }
-        diagEl.textContent = log.join('\n');
-        diagEl.style.background = '#e8f5e9';
-      } catch (e) {
-        log.push('');
-        log.push('❌ Response bukan JSON valid.');
-        log.push('Kemungkinan: Web App minta login Google.');
-        log.push('Solusi: deploy ulang dengan access "Anyone" (bukan "Anyone with Google account")');
-        diagEl.textContent = log.join('\n');
-        diagEl.style.background = '#fdecea';
-      }
-    })
-    .catch(function(err) {
-      log.push('');
-      log.push('❌ FETCH GAGAL: ' + (err.message || err));
-      log.push('');
-      log.push('Penyebab umum:');
-      log.push('1. Web App belum di-deploy dengan access "Anyone"');
-      log.push('2. URL Web App salah');
-      log.push('3. Koneksi internet/CORS block');
-      log.push('4. Halaman dibuka via file:// (tidak bisa fetch)');
-      diagEl.textContent = log.join('\n');
-      diagEl.style.background = '#fdecea';
-    });
-  }
-}
+// ===== FUNGSI: TEST KONEKSI ke Web App (dihapus — URL tidak lagi ditampilkan) =====
+// Fungsi ini sebelumnya menampilkan WEB_APP_URL di UI. Sesuai permintaan user,
+// URL aplikasi disembunyikan. Jika perlu debugging, gunakan console browser.
 
 function fillConfigForm() {
   var c = state.config;
@@ -1573,14 +1576,11 @@ function fillConfigForm() {
   document.getElementById('cfgLayout').value = c.layout;
   document.getElementById('cfgLabelA').value = c.labelA;
   document.getElementById('cfgLabelB').value = c.labelB;
-  document.getElementById('cfgWebAppUrl').value = c.webAppUrl || WEB_APP_URL;
-  document.getElementById('cfgSpreadsheetId').value = SPREADSHEET_ID;
   // ===== Kartu Peserta =====
   document.getElementById('cfgCardSchool').value = c.cardSchool || 'SMP Negeri 1 Moga';
   document.getElementById('cfgCardYear').value = c.cardYear || '2026/2027';
   document.getElementById('cfgCardPrincipal').value = c.cardPrincipal || 'Dariah, S.Pd., M.Pd.';
   document.getElementById('cfgCardNip').value = c.cardNip || '197306022007012006';
-  document.getElementById('cfgCardDate').value = c.cardDate || '5 Desember 2026';
   document.getElementById('cfgCardLogo').value = c.cardLogo || 'https://apxid.github.io/informatika/asa26/assets/tut.jpg';
   document.getElementById('cfgCardTtd').value = c.cardTtd || 'https://apxid.github.io/informatika/asa26/assets/dariah2.png';
   document.getElementById('cfgCardTtdShow').checked = c.cardTtdShow !== false;
@@ -1747,6 +1747,133 @@ function renderPiket(ruangList) {
     html += '</tbody></table></div>';
   });
   container.innerHTML = html;
+}
+
+// ===== FUNGSI: DOWNLOAD EXCEL DAFTAR PIKET =====
+function downloadPiketExcel() {
+  if (!state.dataPeserta || !state.dataPeserta.ruangList || state.dataPeserta.ruangList.length === 0) {
+    alert('Data peserta belum dimuat. Klik Refresh dulu.');
+    return;
+  }
+  if (typeof XLSX === 'undefined') {
+    alert('Pustaka SheetJS (xlsx) belum termuat. Periksa koneksi internet lalu coba lagi.');
+    return;
+  }
+
+  // Susun jadwal piket (siklus 16 hari)
+  var jadwal = [
+    { hari: 'Sabtu',  tanggal: '5 Desember 2026',  jumlah: 2 },
+    { hari: 'Senin',  tanggal: '7 Desember 2026',  jumlah: 3 },
+    { hari: 'Selasa', tanggal: '8 Desember 2026',  jumlah: 3 },
+    { hari: 'Rabu',   tanggal: '9 Desember 2026',  jumlah: 3 },
+    { hari: 'Kamis',  tanggal: '10 Desember 2026', jumlah: 3 },
+    { hari: "Jum'at", tanggal: '11 Desember 2026', jumlah: 2 }
+  ];
+  var jadwalFlat = [];
+  jadwal.forEach(function(j) {
+    for (var k = 0; k < j.jumlah; k++) jadwalFlat.push({ hari: j.hari, tanggal: j.tanggal });
+  });
+
+  // Ambil search filter jika ada
+  var q = (document.getElementById('searchPiket').value || '').toLowerCase().trim();
+  var ruangList = state.dataPeserta.ruangList.filter(function(r) {
+    if (!q) return true;
+    var hay = (String(r.ruang || '') + ' ' + String(r.bangunan || '') + ' ' +
+               String(r.kelasA || '') + ' ' + String(r.kelasB || '') + ' ' +
+               r.listA.map(function(p) { return p.nama; }).join(' ') + ' ' +
+               r.listB.map(function(p) { return p.nama; }).join(' ')).toLowerCase();
+    return hay.indexOf(q) !== -1;
+  });
+
+  // Buat workbook
+  var wb = XLSX.utils.book_new();
+
+  // Sheet 1: Ringkasan per ruang
+  var ringkasanData = [['No', 'Ruang', 'Bangunan', 'Kelas A', 'Jumlah A', 'Rentang A', 'Kelas B', 'Jumlah B', 'Rentang B', 'Total Peserta']];
+  ruangList.forEach(function(r, idx) {
+    ringkasanData.push([
+      idx + 1,
+      r.ruang,
+      r.bangunan,
+      r.kelasA,
+      r.listA.length,
+      r.rentangA,
+      r.kelasB || '-',
+      r.listB.length,
+      r.rentangB || '-',
+      r.listA.length + r.listB.length
+    ]);
+  });
+  var wsRingkasan = XLSX.utils.aoa_to_sheet(ringkasanData);
+  wsRingkasan['!cols'] = [
+    { wch: 5 }, { wch: 10 }, { wch: 20 }, { wch: 10 }, { wch: 8 },
+    { wch: 18 }, { wch: 10 }, { wch: 8 }, { wch: 18 }, { wch: 12 }
+  ];
+  XLSX.utils.book_append_sheet(wb, wsRingkasan, 'Ringkasan');
+
+  // Sheet 2: Daftar Piket per ruang (semua digabung)
+  var piketData = [['No', 'Ruang', 'Bangunan', 'Hari Piket', 'Tanggal Piket',
+                    'Kelas A', 'No. Peserta A', 'Nama Peserta A',
+                    'Kelas B', 'No. Peserta B', 'Nama Peserta B']];
+  var no = 0;
+  ruangList.forEach(function(r) {
+    var maxLen = Math.max(r.listA.length, r.listB.length, 1);
+    for (var i = 0; i < maxLen; i++) {
+      var a = r.listA[i] || { noPes: '', nama: '' };
+      var b = r.listB[i] || { noPes: '', nama: '' };
+      var jd = jadwalFlat[i] || { hari: '', tanggal: '' };
+      no++;
+      piketData.push([
+        no,
+        r.ruang,
+        r.bangunan,
+        jd.hari,
+        jd.tanggal,
+        r.kelasA,
+        a.noPes,
+        a.nama,
+        r.kelasB || '-',
+        b.noPes,
+        b.nama
+      ]);
+    }
+    // baris kosong pemisah antar ruang
+    piketData.push(['', '', '', '', '', '', '', '', '', '', '']);
+  });
+  var wsPiket = XLSX.utils.aoa_to_sheet(piketData);
+  wsPiket['!cols'] = [
+    { wch: 5 }, { wch: 10 }, { wch: 20 }, { wch: 10 }, { wch: 18 },
+    { wch: 10 }, { wch: 12 }, { wch: 30 }, { wch: 10 }, { wch: 12 }, { wch: 30 }
+  ];
+  XLSX.utils.book_append_sheet(wb, wsPiket, 'Daftar Piket');
+
+  // Sheet 3 per ruang (opsional — hanya jika ruang <= 30 untuk hindari sheet terlalu banyak)
+  if (ruangList.length <= 30) {
+    ruangList.forEach(function(r) {
+      var sheetName = ('R' + String(r.ruang).replace(/\D/g, '')).substring(0, 31);
+      var data = [['No', 'Hari Piket', 'Tanggal Piket',
+                   'No. Peserta A (' + r.kelasA + ')', 'Nama Peserta A',
+                   'No. Peserta B (' + (r.kelasB || '-') + ')', 'Nama Peserta B']];
+      var maxLen = Math.max(r.listA.length, r.listB.length, 1);
+      for (var i = 0; i < maxLen; i++) {
+        var a = r.listA[i] || { noPes: '', nama: '' };
+        var b = r.listB[i] || { noPes: '', nama: '' };
+        var jd = jadwalFlat[i] || { hari: '', tanggal: '' };
+        data.push([i + 1, jd.hari, jd.tanggal, a.noPes, a.nama, b.noPes, b.nama]);
+      }
+      var ws = XLSX.utils.aoa_to_sheet(data);
+      ws['!cols'] = [{ wch: 5 }, { wch: 10 }, { wch: 18 }, { wch: 20 }, { wch: 30 }, { wch: 20 }, { wch: 30 }];
+      XLSX.utils.book_append_sheet(wb, ws, sheetName);
+    });
+  }
+
+  // Generate file
+  var today = new Date();
+  var yyyy = today.getFullYear();
+  var mm = String(today.getMonth() + 1).padStart(2, '0');
+  var dd = String(today.getDate()).padStart(2, '0');
+  var filename = 'Daftar_Piket_ASAS_' + yyyy + '-' + mm + '-' + dd + '.xlsx';
+  XLSX.writeFile(wb, filename);
 }
 
 // ===== FUNGSI: PRINT MODAL =====
@@ -2226,7 +2353,6 @@ function renderLeftCard(s) {
   var year     = c.cardYear || '2026/2027';
   var kepsek   = c.cardPrincipal || 'Dariah, S.Pd., M.Pd.';
   var nip      = c.cardNip || '197306022007012006';
-  var tanggal  = c.cardDate || '5 Desember 2026';
 
   var ttdImgHtml = (ttd && ttdShow)
     ? '<img class="pttd-img" src="' + escapeAttr(ttd) + '" alt="TTD" onerror="this.style.display=\'none\'"/>'
@@ -2251,7 +2377,6 @@ function renderLeftCard(s) {
         '<tr><td class="lbl">Ruang</td><td class="sep">:</td><td class="val">' + escapeHtml(s.ruang || '-') + '</td></tr>' +
       '</table></div>' +
       '<div class="psign">' +
-        '<div class="pdate">Moga, ' + escapeHtml(tanggal) + '</div>' +
         '<div class="prole">Kepala Sekolah,</div>' +
         '<div class="pttd-spacer"></div>' +
         '<div class="pname">' + escapeHtml(kepsek) + '</div>' +
@@ -2424,12 +2549,301 @@ function saveCardsAsPDF() {
 // ===== EVENT: cleanup setelah print kartu =====
 window.addEventListener('afterprint', function() {
   document.body.classList.remove('printing-cards');
+  document.body.classList.remove('printing-denah');
   var cs = document.getElementById('card-portrait-style');
   if (cs) cs.remove();
-  // Bersihkan card print area (kosongkan agar tidak tampil di print lain)
+  var ds = document.getElementById('denah-landscape-style');
+  if (ds) ds.remove();
+  // Bersihkan card & denah print area
   var area = document.getElementById('cardPrintArea');
   if (area) area.innerHTML = '';
+  var denahArea = document.getElementById('denahPrintArea');
+  if (denahArea) denahArea.innerHTML = '';
 });
+
+// ============================================================
+// ===== FUNGSI: DENAH KURSI (layout mengular / snake) =====
+// ============================================================
+//
+// Aturan layout:
+//   - Setiap cell berisi 2 nomor peserta: KELAS B (kiri) | KELAS A (kanan)
+//   - Dimulai dari cell KANAN-BAWAH paling kanan = nomor peserta Kelas A terkecil
+//   - Pola mengular (snake):
+//       Kolom paling kanan  : isi dari BAWAH ke ATAS   (A terkecil di bawah)
+//       Kolom ke-2 dari kanan: isi dari ATAS ke BAWAH
+//       Kolom ke-3 dari kanan: isi dari BAWAH ke ATAS
+//       ... (alternating)
+//   - Jumlah baris default = 4 (bisa diatur user 4/5/6/8)
+//   - Jumlah kolom pair = auto berdasarkan jumlah pasangan peserta
+
+// ===== FUNGSI: LOAD DATA DENAH =====
+function loadDataDenah() {
+  var container = document.getElementById('denahContainer');
+  container.innerHTML = '<div class="loading"><div class="spinner"></div>Memuat data peserta...</div>';
+  callApi('apiGetDataPeserta', function(err, result) {
+    if (err) {
+      container.innerHTML = '<div class="error-msg">❌ Gagal memuat data: ' + escapeHtml(err.message) + '</div>';
+      return;
+    }
+    if (!result || !result.success) {
+      container.innerHTML = '<div class="error-msg">❌ ' + escapeHtml((result && result.error) || 'Data tidak tersedia') + '</div>';
+      return;
+    }
+    state.dataDenah = result.ruangList || [];
+    state.dataPeserta = result;
+    state.eventInfo = result.eventInfo;
+    populateDenahRuangDropdown(state.dataDenah);
+    renderDenahStats();
+    // Auto-select ruang pertama
+    if (state.dataDenah.length > 0) {
+      document.getElementById('denahFilterRuang').value = state.dataDenah[0].ruang;
+    }
+    renderDenah();
+  });
+}
+
+// ===== FUNGSI: POPULATE DROPDOWN RUANG (tab denah) =====
+function populateDenahRuangDropdown(ruangList) {
+  var sel = document.getElementById('denahFilterRuang');
+  var html = '<option value="">-- Pilih Ruang --</option>';
+  ruangList.forEach(function(r) {
+    var kode = escapeAttr(r.ruang);
+    html += '<option value="' + kode + '">' + escapeHtml(r.ruang) +
+            ' - ' + escapeHtml(r.bangunan || '') + '</option>';
+  });
+  sel.innerHTML = html;
+}
+
+// ===== FUNGSI: STATS DENAH =====
+function renderDenahStats() {
+  if (!state.dataDenah) return;
+  document.getElementById('denahStatRuang').textContent = state.dataDenah.length;
+  var totalA = 0, totalB = 0;
+  state.dataDenah.forEach(function(r) {
+    totalA += (r.listA && r.listA.length) || 0;
+    totalB += (r.listB && r.listB.length) || 0;
+  });
+  document.getElementById('denahStatA').textContent = totalA;
+  document.getElementById('denahStatB').textContent = totalB;
+}
+
+// ===== FUNGSI: RENDER DENAH (snake layout) =====
+function renderDenah() {
+  var container = document.getElementById('denahContainer');
+  var ruangKode = document.getElementById('denahFilterRuang').value;
+  if (!ruangKode) {
+    container.innerHTML = '<div class="loading">Pilih ruang untuk menampilkan denah kursi.</div>';
+    return;
+  }
+  var ruang = state.dataDenah.find(function(r) { return r.ruang === ruangKode; });
+  if (!ruang) {
+    container.innerHTML = '<div class="loading">Ruang tidak ditemukan.</div>';
+    return;
+  }
+  container.innerHTML = renderDenahPageHtml(ruang);
+}
+
+// ===== FUNGSI: RENDER 1 DENAH PAGE HTML =====
+// Membangun tabel denah kursi dengan layout mengular (snake).
+function renderDenahPageHtml(ruang) {
+  var listA = (ruang.listA || []).slice().sort(function(a, b) {
+    return (parseInt(a.noPes) || 0) - (parseInt(b.noPes) || 0);
+  });
+  var listB = (ruang.listB || []).slice().sort(function(a, b) {
+    return (parseInt(a.noPes) || 0) - (parseInt(b.noPes) || 0);
+  });
+
+  var baris = parseInt(document.getElementById('denahBaris').value, 10) || 4;
+  var kolomSel = document.getElementById('denahKolom').value;
+  var pairs = Math.max(listA.length, listB.length);
+  if (pairs === 0) {
+    return '<div class="loading">Ruang ini tidak memiliki peserta.</div>';
+  }
+
+  var kolomPair;
+  if (kolomSel === 'auto') {
+    kolomPair = Math.ceil(pairs / baris);
+    if (kolomPair < 1) kolomPair = 1;
+  } else {
+    kolomPair = parseInt(kolomSel, 10);
+  }
+
+  // Bangun array pasangan: pair[i] = { a: {noPes,nama}, b: {noPes,nama} }
+  var pairArr = [];
+  for (var i = 0; i < pairs; i++) {
+    pairArr.push({
+      a: listA[i] || { noPes: '', nama: '' },
+      b: listB[i] || { noPes: '', nama: '' }
+    });
+  }
+  // Jika jumlah pasangan < grid (kolomPair*baris), sisa cell kosong
+  var totalCells = kolomPair * baris;
+  while (pairArr.length < totalCells) pairArr.push({ a: {noPes:'', nama:''}, b: {noPes:'', nama:''} });
+  // Jika pasangan lebih banyak dari grid, tambah kolom pair supaya muat
+  while (pairArr.length > kolomPair * baris) {
+    kolomPair++;
+    totalCells = kolomPair * baris;
+    while (pairArr.length < totalCells) pairArr.push({ a: {noPes:'', nama:''}, b: {noPes:'', nama:''} });
+  }
+
+  // Build grid (2D): grid[row][col] = pair
+  // Snake fill: kolom paling kanan (col = kolomPair-1) diisi dari bawah ke atas (bottom-up)
+  //             kolom kedua dari kanan (col = kolomPair-2) diisi dari atas ke bawah (top-down)
+  //             dst. alternating
+  // Index peserta urut dari 0 = pair terkecil, ditempatkan mulai kanan-bawah.
+  var grid = [];
+  for (var r = 0; r < baris; r++) grid.push(new Array(kolomPair));
+  var idx = 0;
+  for (var c = kolomPair - 1; c >= 0; c--) {
+    var colIndexFromRight = kolomPair - 1 - c; // 0 = paling kanan, 1 = kedua kanan, dst.
+    if (colIndexFromRight % 2 === 0) {
+      // Bawah ke atas: row = baris-1, baris-2, ..., 0
+      for (var r = baris - 1; r >= 0; r--) {
+        grid[r][c] = pairArr[idx++];
+      }
+    } else {
+      // Atas ke bawah: row = 0, 1, ..., baris-1
+      for (var r = 0; r < baris; r++) {
+        grid[r][c] = pairArr[idx++];
+      }
+    }
+  }
+
+  // Render tabel
+  var html = '<div class="denah-page">';
+  html += '<div class="denah-title">DENAH KURSI RUANG ' + escapeHtml(ruang.ruang) +
+          ' (' + escapeHtml(ruang.bangunan || '') + ')</div>';
+  html += '<div class="denah-subtitle">Kelas A: ' + escapeHtml(ruang.kelasA || '-') +
+          ' &nbsp;·&nbsp; Kelas B: ' + escapeHtml(ruang.kelasB || '-') +
+          ' &nbsp;·&nbsp; Layout mengular (snake) dari kanan-bawah</div>';
+  html += '<table class="denah-table"><tbody>';
+  for (var r = 0; r < baris; r++) {
+    html += '<tr>';
+    for (var c = 0; c < kolomPair; c++) {
+      if (c > 0) html += '<td class="denah-gap"></td>'; // gap antar kolom pair (lorong)
+      var p = grid[r][c];
+      var aNo = (p && p.a && p.a.noPes) ? String(p.a.noPes) : '';
+      var bNo = (p && p.b && p.b.noPes) ? String(p.b.noPes) : '';
+      var aClass = aNo ? 'kelas-a' : 'kelas-a empty';
+      var bClass = bNo ? 'kelas-b' : 'kelas-b empty';
+      var aText = aNo || '–';
+      var bText = bNo || '–';
+      html += '<td class="denah-cellpair">';
+      html += '<div class="denah-cellpair-inner">';
+      html += '<div class="denah-half ' + bClass + '">' + escapeHtml(bText) + '</div>';
+      html += '<div class="denah-half ' + aClass + '">' + escapeHtml(aText) + '</div>';
+      html += '</div>';
+      html += '</td>';
+    }
+    html += '</tr>';
+  }
+  html += '</tbody></table>';
+
+  // Legenda
+  html += '<div style="margin-top:14px;display:flex;justify-content:center;gap:20px;font-size:12px;color:#6c7a89;">';
+  html += '<span><span style="display:inline-block;width:14px;height:14px;background:#fff8e1;border:1px solid #000;vertical-align:middle;margin-right:4px;"></span>Kelas B (kiri)</span>';
+  html += '<span><span style="display:inline-block;width:14px;height:14px;background:#e8f4fd;border:1px solid #000;vertical-align:middle;margin-right:4px;"></span>Kelas A (kanan)</span>';
+  html += '<span style="margin-left:20px;">→ Lorong antar kolom pair</span>';
+  html += '</div>';
+  html += '</div>';
+  return html;
+}
+
+// ===== FUNGSI: BUILD DENAH PRINT PAGES (semua ruang atau ruang terpilih) =====
+function buildDenahPrintPages() {
+  var ruangKode = document.getElementById('denahFilterRuang').value;
+  var ruangList;
+  if (ruangKode) {
+    ruangList = state.dataDenah.filter(function(r) { return r.ruang === ruangKode; });
+  } else {
+    ruangList = state.dataDenah;
+  }
+  var html = '';
+  ruangList.forEach(function(r) {
+    html += '<div class="denah-page">' + renderDenahPageHtml(r) + '</div>';
+  });
+  return html;
+}
+
+// ===== FUNGSI: PRINT DENAH (window.print) =====
+function printDenah() {
+  if (!state.dataDenah || state.dataDenah.length === 0) {
+    alert('Data belum dimuat. Klik "Muat Data" dulu.');
+    return;
+  }
+  var area = document.getElementById('denahPrintArea');
+  area.innerHTML = buildDenahPrintPages();
+  document.body.classList.add('printing-denah');
+  // Inject landscape @page (F4 landscape untuk denah)
+  var style = document.createElement('style');
+  style.id = 'denah-landscape-style';
+  style.textContent = '@media print { @page { size: 330mm 210mm; margin: 10mm; } }';
+  document.head.appendChild(style);
+  setTimeout(function() { window.print(); }, 300);
+}
+
+// ===== FUNGSI: SIMPAN PDF DENAH (html2pdf.js) =====
+function saveDenahAsPDF() {
+  if (!state.dataDenah || state.dataDenah.length === 0) {
+    alert('Data belum dimuat. Klik "Muat Data" dulu.');
+    return;
+  }
+  if (typeof html2pdf === 'undefined') {
+    alert('Pustaka html2pdf belum termuat. Periksa koneksi internet lalu coba lagi.');
+    return;
+  }
+
+  // Buat container sementara visible (sama seperti saveCardsAsPDF)
+  var tmpContainer = document.createElement('div');
+  tmpContainer.id = 'denahPdfTmpContainer';
+  tmpContainer.style.position = 'relative';
+  tmpContainer.style.width = '330mm'; // F4 landscape width
+  tmpContainer.style.margin = '0';
+  tmpContainer.style.padding = '0';
+  tmpContainer.style.background = '#fff';
+  tmpContainer.style.zIndex = '1';
+  tmpContainer.innerHTML = buildDenahPrintPages();
+  document.body.appendChild(tmpContainer);
+
+  // Tandai page-break
+  var pages = tmpContainer.querySelectorAll('.denah-page');
+  pages.forEach(function(p, idx) {
+    if (idx < pages.length - 1) p.classList.add('pdf-page-break');
+  });
+
+  var overlay = document.getElementById('pdfLoadingOverlay');
+  if (overlay) overlay.classList.add('active');
+
+  var today = new Date();
+  var yyyy = today.getFullYear();
+  var mm = String(today.getMonth() + 1).padStart(2, '0');
+  var dd = String(today.getDate()).padStart(2, '0');
+  var filename = 'Denah_Kursi_ASAS_' + yyyy + '-' + mm + '-' + dd + '.pdf';
+
+  var opt = {
+    margin:      0,
+    filename:    filename,
+    image:       { type: 'jpeg', quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false },
+    jsPDF:       { orientation: 'landscape', unit: 'mm', format: [330, 210] },
+    pagebreak:   { mode: ['css', 'legacy'] }
+  };
+
+  html2pdf().set(opt).from(tmpContainer).save()
+    .then(function() { cleanupAfterDenahPDF(); })
+    .catch(function(err) {
+      cleanupAfterDenahPDF();
+      alert('Gagal membuat PDF: ' + (err && err.message ? err.message : err));
+    });
+
+  function cleanupAfterDenahPDF() {
+    if (overlay) overlay.classList.remove('active');
+    if (tmpContainer && tmpContainer.parentNode) {
+      tmpContainer.parentNode.removeChild(tmpContainer);
+    }
+  }
+}
+
 
 // ===== FUNGSI: SEARCH FILTER =====
 function setupSearch() {
@@ -2478,6 +2892,7 @@ function setupTabs() {
       if (tab === 'label' && !state.dataLabel) loadDataLabel();
       if (tab === 'piket' && !state.dataPeserta) loadDataPeserta();
       if (tab === 'kartu' && !state.dataKartu) loadDataKartu();
+      if (tab === 'denah' && !state.dataDenah) loadDataDenah();
     });
   });
 }
